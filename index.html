@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Body Armor — Training Hub</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+:root{
+  --bg:#03040a; --card:#080d14; --cyan:#00f5d4; --green:#39ff14;
+  --magenta:#ff00aa; --amber:#ffb000; --dim:#0f1e2e; --text:#fff; --muted:#4a6a80;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Rajdhani','Segoe UI',sans-serif;
+  min-height:100vh; padding:28px 14px 60px;
+  background-image:
+    linear-gradient(rgba(0,245,212,0.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,245,212,0.018) 1px,transparent 1px);
+  background-size:38px 38px;
+}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);}
+.wrap{max-width:560px;margin:0 auto;}
+
+header{text-align:center;margin-bottom:26px;}
+.tag{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;
+  color:var(--cyan);text-shadow:0 0 10px var(--cyan);margin-bottom:8px;}
+h1{font-size:30px;font-weight:700;letter-spacing:3px;text-transform:uppercase;}
+.h1 .armor{color:var(--cyan);text-shadow:0 0 14px rgba(0,245,212,0.6);}
+.date{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);
+  letter-spacing:2px;margin-top:6px;}
+.motto{font-style:italic;font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:1px;}
+
+.card{background:var(--card);border:1px solid var(--dim);padding:20px;margin-bottom:16px;position:relative;}
+.card .tl,.card .br{position:absolute;width:16px;height:16px;pointer-events:none;}
+.card .tl{top:-1px;left:-1px;border-top:2px solid var(--ac,var(--cyan));border-left:2px solid var(--ac,var(--cyan));}
+.card .br{bottom:-1px;right:-1px;border-bottom:2px solid var(--ac,var(--cyan));border-right:2px solid var(--ac,var(--cyan));}
+.card h2{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);
+  margin-bottom:14px;font-family:'Share Tech Mono',monospace;}
+
+/* today */
+#today .focus{font-size:26px;font-weight:700;letter-spacing:1px;color:var(--green);
+  text-shadow:0 0 12px rgba(57,255,20,0.4);}
+#today .meta{font-size:14px;color:var(--muted);margin-top:4px;}
+#today ul{list-style:none;margin-top:14px;}
+#today li{padding:9px 0;border-bottom:1px solid var(--dim);font-size:15px;display:flex;justify-content:space-between;gap:10px;}
+#today li:last-child{border-bottom:none;}
+#today li .w{color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:13px;text-align:right;}
+
+/* week grid */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.day{text-align:center;padding:10px 4px;border:1px solid var(--dim);font-size:11px;cursor:pointer;transition:.2s;}
+.day .d{font-family:'Share Tech Mono',monospace;color:var(--muted);font-size:10px;letter-spacing:1px;}
+.day .f{margin-top:5px;font-weight:600;line-height:1.2;font-size:11px;}
+.day.on{border-color:var(--cyan);background:rgba(0,245,212,0.06);box-shadow:0 0 10px rgba(0,245,212,0.15) inset;}
+.day:active{background:rgba(0,245,212,0.1);}
+
+/* PR board */
+.pr{border-bottom:1px solid var(--dim);padding:11px 0;}
+.pr:last-child{border-bottom:none;}
+.pr .name{font-weight:600;font-size:15px;}
+.pr .now{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);margin-top:3px;}
+.pr .next{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--amber);margin-top:2px;}
+.pr .next b{color:var(--amber);}
+.section-h{font-size:11px;letter-spacing:2px;color:var(--cyan);margin:14px 0 6px;font-family:'Share Tech Mono',monospace;}
+.section-h:first-child{margin-top:0;}
+
+/* quick log */
+#log .row{display:flex;gap:8px;margin-bottom:9px;flex-wrap:wrap;}
+select,input,textarea,button{font-family:'Rajdhani',sans-serif;font-size:15px;
+  background:#05080f;border:1px solid var(--dim);color:var(--text);padding:10px;border-radius:0;}
+select{flex:1 1 100%;}
+input{flex:1 1 0;min-width:0;}
+textarea{flex:1 1 100%;resize:vertical;min-height:42px;}
+input::placeholder,textarea::placeholder{color:#33485a;}
+.btn{cursor:pointer;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  padding:12px;border:1px solid var(--green);color:var(--green);background:transparent;flex:1;font-size:13px;}
+.btn:active{background:rgba(57,255,20,0.12);}
+.btn.alt{border-color:var(--cyan);color:var(--cyan);}
+.btn.warn{border-color:var(--magenta);color:var(--magenta);}
+.btns{display:flex;gap:8px;margin-top:4px;}
+#entries{margin-top:14px;}
+#entries .e{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);
+  padding:8px 0;border-bottom:1px solid var(--dim);display:flex;justify-content:space-between;gap:8px;}
+#entries .e span{color:var(--text);}
+#entries .e .x{color:var(--magenta);cursor:pointer;padding:0 4px;}
+.empty{color:#33485a;font-size:13px;font-style:italic;}
+.sync{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;margin-top:12px;color:var(--muted);text-align:center;}
+.sync.ok{color:var(--green);}
+.sync.warn{color:var(--amber);}
+details.setbox{margin-top:12px;border:1px solid var(--dim);padding:8px 10px;}
+details.setbox summary{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--cyan);cursor:pointer;list-style:none;}
+details.setbox summary::-webkit-details-marker{display:none;}
+details.setbox summary::before{content:'\25B8 ';}
+details.setbox[open] summary::before{content:'\25BE ';}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--green);color:#000;padding:10px 20px;font-weight:700;letter-spacing:1px;
+  font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:1000;}
+.toast.show{opacity:1;}
+.foot{text-align:center;font-size:11px;color:#33485a;margin-top:20px;letter-spacing:1px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tag">HYBRID ATHLETE // PROGRESSIVE OVERLOAD</div>
+    <h1 class="h1">BODY <span class="armor">ARMOR</span></h1>
+    <div class="date" id="date"></div>
+    <div class="motto">Vincit qui se vincit · Isaiah 6:8</div>
+  </header>
+
+  <div class="card" id="today" style="--ac:var(--green)"><span class="tl"></span><span class="br"></span>
+    <h2>Today</h2>
+    <div class="focus" id="todayFocus">—</div>
+    <div class="meta" id="todayMeta"></div>
+    <ul id="todayList"></ul>
+  </div>
+
+  <div class="card"><span class="tl"></span><span class="br"></span>
+    <h2>The Week</h2>
+    <div class="week" id="week"></div>
+  </div>
+
+  <div class="card" style="--ac:var(--amber)"><span class="tl"></span><span class="br"></span>
+    <h2>PR Board · Next Targets</h2>
+    <div id="prboard"></div>
+  </div>
+
+  <div class="card" style="--ac:var(--cyan)"><span class="tl"></span><span class="br"></span>
+    <h2>Quick Log</h2>
+    <div id="log">
+      <div class="row"><select id="exSel"></select></div>
+      <div class="row">
+        <input id="wIn" placeholder="weight" inputmode="decimal">
+        <input id="rIn" placeholder="reps / time">
+        <input id="rpeIn" placeholder="RPE" inputmode="decimal">
+      </div>
+      <div class="row"><textarea id="nIn" placeholder="notes (tempo, form, how it felt)"></textarea></div>
+      <button class="btn" onclick="addEntry()">+ Log Set</button>
+      <div id="entries"></div>
+      <div class="btns">
+        <button class="btn alt" onclick="copyLog()">Copy Log</button>
+        <button class="btn warn" onclick="clearLog()">Clear</button>
+      </div>
+      <div id="syncStatus" class="sync"></div>
+      <details class="setbox">
+        <summary>Sync settings</summary>
+        <div class="row" style="margin-top:8px"><input id="epIn" placeholder="paste Google Web app URL"></div>
+        <div class="btns">
+          <button class="btn alt" onclick="saveEp()">Save URL</button>
+          <button class="btn" onclick="syncAll()">Sync unsent</button>
+        </div>
+        <div class="sync" style="margin-top:8px;text-align:left;line-height:1.6">Auto-syncs each set to your Google Sheet. Setup steps are in <span style="color:var(--cyan)">fitness/scripts/workout-log.gs</span>.</div>
+      </details>
+    </div>
+  </div>
+
+  <div class="foot">Log it. Beat it. → paste the copied log back to Claude to update your targets.</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---- THE WEEK ---- */
+const WEEK = {
+  1:{focus:"PUSH",meta:"Strength · chest / shoulders / triceps · 35–40 min",items:[
+     ["Barbell bench press","115→135 · 3×8–12"],["DB lateral raises (early)","~15 · 3×12–15"],
+     ["DB incline press","25 · 3×8–12"],["DB shoulder press","25 · 3×8–12"],["Diamond push-ups","3×max"]]},
+  2:{focus:"BOXING",meta:"Martial arts · 30 min",items:[
+     ["Technique rounds","3 × 3 min"],["Conditioning rounds","3 × 2 min"],["Core finisher","3 rounds"]]},
+  3:{focus:"PULL",meta:"Strength · back / biceps · 30 min",items:[
+     ["Assisted pull-ups (black band)","3×8–12"],["Barbell bent-over rows","135 · 3×8–12"],
+     ["DB single-arm rows","40–45 · 3×10/side"],["DB curls","25–30 · 3×fail"]]},
+  4:{focus:"VO2 MAX",meta:"Norwegian 4×4 · 30 min",items:[
+     ["Work 4 min","154–163 bpm · Z3–4"],["Easy 4 min","109–127 bpm"],["Rounds","×4"]]},
+  5:{focus:"LEGS + CORE",meta:"Strength · 30–45 min",items:[
+     ["Back squat","3×6–10"],["KB RDL","60 · 3×10"],["Split / goblet squat","3×8–10/side"],
+     ["KB swings","60 · 3×20"],["Core finisher","3 rounds"]]},
+  6:{focus:"BODY ARMOR",meta:"HYROX AMRAP · 45 min · beat 1 round / 53:56",items:[
+     ["Bike bridge","90s hard"],["8 stations","swings→pull-ups→snatch→box→TGU→KB snatch→carry→clusters"],
+     ["Rest","45s (was 60)"],["Score","rounds + stations"]]},
+  0:{focus:"RECOVERY",meta:"Comprehensive mobility · 20–30 min + contrast therapy",items:[
+     ["Stick then stretch","60s holds"],["Sauna","30 min · target 3 cold breaks"],["Walk / ruck","Zone 2"]]}
+};
+const DAYNAMES=["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+/* ---- PR BOARD ---- */
+const PR = [
+ {grp:"PUSH (home)",rows:[
+   {n:"Bench press",now:"135 × tempo/5, form held",next:"<b>135 × 3×8 clean</b> → then 145"},
+   {n:"DB incline (30°/20°)",now:"25 × 12, 12",next:"<b>25 × 3×12</b> → then 30"},
+   {n:"DB shoulder press",now:"25 × 12/12/8",next:"<b>25 × 3×12</b> → then 30"},
+   {n:"DB lateral raises",now:"fried at end last time",next:"re-baseline fresh ~15 × 3×12–15"},
+ ]},
+ {grp:"LA FITNESS — chest",rows:[
+   {n:"Pectoral flies (seat 7)",now:"100 lb · 95 s",next:"<b>beat 95 s</b> @100 or 110 lb"},
+   {n:"Free-motion decline press",now:"60 lb · 14 reps · 80 s",next:"<b>16 reps</b> @60 or 70 lb"},
+   {n:"Seated flat bench machine",now:"90 lb · 6 reps · 60 s",next:"<b>8 reps</b> @90 or 2×50"},
+   {n:"Cable seated row",now:"20 reps/set",next:"<b>22–25</b> or +weight @20"},
+ ]},
+ {grp:"BENCHMARKS",rows:[
+   {n:"Body Armor (Sat)",now:"1 round · 53:56 (broken bike)",next:"<b>into round 2</b>, rest 45s, Zone2 50%+"},
+   {n:"VO2 Norwegian 4×4",now:"work 154–163 bpm",next:"hold top zone longer / negative split"},
+   {n:"Sauna contrast",now:"30 min · 4 cold breaks ×90s",next:"<b>3 breaks</b> ×90s (build tolerance)"},
+ ]},
+];
+
+/* ---- EXERCISE LIST FOR LOG ---- */
+const EXS=["Bench press","DB incline press","DB shoulder press","DB lateral raises","Diamond push-ups",
+ "Assisted pull-ups","Barbell bent-over rows","DB single-arm rows","DB curls",
+ "Back squat","KB RDL","Split/goblet squat","KB swings","Core finisher",
+ "Pectoral flies","Free-motion decline press","Seated flat bench machine","Cable seated row",
+ "Body Armor (rounds/time)","VO2 4×4 (HR)","Sauna contrast","Boxing","Other"];
+
+/* ---- RENDER ---- */
+const $=id=>document.getElementById(id);
+const now=new Date();
+$("date").textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
+
+function renderToday(){
+  const t=WEEK[now.getDay()];
+  $("todayFocus").textContent=t.focus;
+  $("todayMeta").textContent=t.meta;
+  $("todayList").innerHTML=t.items.map(i=>`<li><span>${i[0]}</span><span class="w">${i[1]}</span></li>`).join('');
+}
+function renderWeek(){
+  $("week").innerHTML=[1,2,3,4,5,6,0].map(d=>{
+    const on=d===now.getDay()?'on':'';
+    return `<div class="day ${on}" onclick="pick(${d})"><div class="d">${DAYNAMES[d]}</div><div class="f">${WEEK[d].focus}</div></div>`;
+  }).join('');
+}
+function pick(d){
+  const t=WEEK[d];
+  $("todayFocus").textContent=t.focus;
+  $("todayMeta").textContent=t.meta;
+  $("todayList").innerHTML=t.items.map(i=>`<li><span>${i[0]}</span><span class="w">${i[1]}</span></li>`).join('');
+  document.querySelectorAll('.day').forEach(el=>el.classList.remove('on'));
+  event.currentTarget.classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderPR(){
+  $("prboard").innerHTML=PR.map(g=>
+    `<div class="section-h">${g.grp}</div>`+
+    g.rows.map(r=>`<div class="pr"><div class="name">${r.n}</div><div class="now">now: ${r.now}</div><div class="next">→ ${r.next}</div></div>`).join('')
+  ).join('');
+}
+function renderExs(){ $("exSel").innerHTML=EXS.map(e=>`<option>${e}</option>`).join(''); }
+
+/* ---- LOG (localStorage) ---- */
+const KEY="bodyarmor.log.v1";
+const EP_KEY="bodyarmor.endpoint";
+function getLog(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function setLog(a){localStorage.setItem(KEY,JSON.stringify(a));}
+function getEp(){return (localStorage.getItem(EP_KEY)||"").trim();}
+function fmtDate(){return new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+
+/* fire-and-forget POST to the Google web app; opaque (no-cors) so we
+   optimistically mark synced, with localStorage + Copy Log as backstops */
+function postEntries(arr){
+  const ep=getEp();
+  if(!ep) return Promise.resolve(false);
+  const body=JSON.stringify(arr.map(e=>({date:e.d,exercise:e.ex,weight:e.w,reps:e.r,rpe:e.rpe,notes:e.n})));
+  return fetch(ep,{method:"POST",mode:"no-cors",body}).then(()=>true).catch(()=>false);
+}
+function addEntry(){
+  const ex=$("exSel").value,w=$("wIn").value.trim(),r=$("rIn").value.trim(),
+    rpe=$("rpeIn").value.trim(),n=$("nIn").value.trim();
+  if(!w&&!r&&!n){toast("enter a number first");return;}
+  const entry={d:fmtDate(),ex,w,r,rpe,n,ts:Date.now(),synced:false};
+  const a=getLog();a.unshift(entry);setLog(a);
+  $("wIn").value="";$("rIn").value="";$("rpeIn").value="";$("nIn").value="";
+  renderEntries();
+  if(getEp()){
+    postEntries([entry]).then(ok=>{if(ok){entry.synced=true;setLog(getLog().map(e=>e.ts===entry.ts?entry:e));renderEntries();renderSync();}});
+    toast("logged → syncing");
+  } else {toast("logged ✓");}
+  renderSync();
+}
+function saveEp(){
+  const v=$("epIn").value.trim();
+  localStorage.setItem(EP_KEY,v);
+  toast(v?"sync URL saved":"sync URL cleared");renderSync();
+}
+function syncAll(){
+  if(!getEp()){toast("paste a Web app URL first");return;}
+  const unsent=getLog().filter(e=>!e.synced);
+  if(!unsent.length){toast("nothing to sync");return;}
+  postEntries(unsent).then(ok=>{
+    if(ok){setLog(getLog().map(e=>({...e,synced:true})));renderEntries();renderSync();toast("synced ✓");}
+    else toast("sync failed — check URL");
+  });
+}
+function renderSync(){
+  const el=$("syncStatus");if(!el)return;
+  if(!getEp()){el.className="sync warn";el.textContent="◌ not syncing — add your Web app URL below";return;}
+  const unsent=getLog().filter(e=>!e.synced).length;
+  if(unsent){el.className="sync warn";el.textContent="▲ "+unsent+" set(s) not yet synced — tap Sync unsent";}
+  else{el.className="sync ok";el.textContent="✓ auto-syncing to your Google Sheet";}
+}
+function delEntry(ts){setLog(getLog().filter(e=>e.ts!==ts));renderEntries();}
+function entryText(e){
+  let s=`${e.d} ${e.ex}`;
+  const bits=[];if(e.w)bits.push(e.w);if(e.r)bits.push("× "+e.r);
+  if(bits.length)s+=" — "+bits.join(" ");
+  if(e.rpe)s+=`, RPE ${e.rpe}`;
+  if(e.n)s+=`, ${e.n}`;
+  return s;
+}
+function renderEntries(){
+  const a=getLog();
+  if(!a.length){$("entries").innerHTML='<div class="empty">No sets logged yet today.</div>';return;}
+  $("entries").innerHTML=a.map(e=>{const d=getEp()?(e.synced?'<span style="color:var(--green)">↑</span> ':'<span style="color:var(--amber)">•</span> '):'';return `<div class="e"><span>${d}${entryText(e)}</span><span class="x" onclick="delEntry(${e.ts})">✕</span></div>`;}).join('');
+}
+function copyLog(){
+  const a=getLog();
+  if(!a.length){toast("nothing to copy");return;}
+  const txt=a.slice().reverse().map(entryText).join("\n");
+  navigator.clipboard.writeText(txt).then(()=>toast("copied — paste to Claude")).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();toast("copied — paste to Claude");
+  });
+}
+function clearLog(){if(confirm("Clear all logged sets? (copy them first)")){setLog([]);renderEntries();toast("cleared");}}
+let toastT;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1600);}
+
+renderToday();renderWeek();renderPR();renderExs();renderEntries();
+$("epIn").value=getEp();renderSync();
+</script>
+</body>
+</html>
