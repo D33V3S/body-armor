@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Benefits — Plan Reference</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+:root{
+  --bg:#03040a; --card:#080d14; --cyan:#00f5d4; --green:#39ff14;
+  --magenta:#ff00aa; --amber:#ffb000; --dim:#0f1e2e; --text:#fff; --muted:#4a6a80;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Rajdhani','Segoe UI',sans-serif;
+  min-height:100vh; padding:28px 14px 60px;
+  background-image:
+    linear-gradient(rgba(0,245,212,0.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,245,212,0.018) 1px,transparent 1px);
+  background-size:38px 38px;
+}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);}
+.wrap{max-width:720px;margin:0 auto;}
+
+header{text-align:center;margin-bottom:26px;}
+.tag{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;
+  color:var(--cyan);text-shadow:0 0 10px var(--cyan);margin-bottom:8px;}
+h1{font-size:30px;font-weight:700;letter-spacing:3px;text-transform:uppercase;}
+h1 .armor{color:var(--cyan);text-shadow:0 0 14px rgba(0,245,212,0.6);}
+.sub{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);
+  letter-spacing:2px;margin-top:6px;}
+
+.card{background:var(--card);border:1px solid var(--dim);padding:20px;margin-bottom:16px;position:relative;}
+.card .tl,.card .br{position:absolute;width:16px;height:16px;pointer-events:none;}
+.card .tl{top:-1px;left:-1px;border-top:2px solid var(--ac,var(--cyan));border-left:2px solid var(--ac,var(--cyan));}
+.card .br{bottom:-1px;right:-1px;border-bottom:2px solid var(--ac,var(--cyan));border-right:2px solid var(--ac,var(--cyan));}
+.card h2{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);
+  margin-bottom:14px;font-family:'Share Tech Mono',monospace;}
+.card .admin{font-size:13px;color:var(--muted);margin:-8px 0 14px;line-height:1.5;}
+.card .admin a{color:var(--cyan);text-decoration:none;}
+
+/* controls */
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.ctrl label{display:block;font-family:'Share Tech Mono',monospace;font-size:10px;
+  letter-spacing:2px;color:var(--cyan);margin-bottom:5px;}
+select{width:100%;font-family:'Rajdhani',sans-serif;font-size:15px;
+  background:#05080f;border:1px solid var(--dim);color:var(--text);padding:10px;border-radius:0;}
+
+/* cost readout */
+.stack{margin-top:16px;border-top:1px solid var(--dim);padding-top:14px;}
+.stack .line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;
+  border-bottom:1px solid var(--dim);font-size:15px;}
+.stack .line:last-of-type{border-bottom:none;}
+.stack .line .v{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--cyan);text-align:right;}
+.stack .tot{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  margin-top:12px;border-top:2px solid var(--green);padding-top:12px;}
+.stack .tot .k{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--muted);}
+.stack .tot .n{font-size:26px;font-weight:700;color:var(--green);text-shadow:0 0 12px rgba(57,255,20,0.4);}
+.worst{margin-top:12px;font-size:13px;color:var(--muted);line-height:1.6;}
+.worst b{color:var(--amber);font-family:'Share Tech Mono',monospace;font-size:13px;}
+
+/* tables */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:13px;}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--dim);vertical-align:top;}
+thead th{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;
+  color:var(--cyan);text-transform:uppercase;white-space:nowrap;}
+tbody th{font-weight:600;color:var(--text);width:34%;}
+tbody th small{display:block;font-weight:400;font-size:11px;color:var(--muted);font-style:italic;margin-top:2px;}
+td{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text);}
+td .oon{display:block;color:var(--muted);font-style:italic;margin-top:3px;}
+tr.grp th{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;padding-top:14px;}
+tr.hl td{color:var(--green);}
+td.na{color:#33485a;}
+.pick{outline:1px solid var(--amber);outline-offset:-1px;background:rgba(255,176,0,0.05);}
+
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px;}
+.note b{color:var(--amber);}
+.foot{text-align:center;font-size:11px;color:#33485a;margin-top:20px;letter-spacing:1px;line-height:1.8;}
+.foot a{color:var(--cyan);text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tag">OPEN ENROLLMENT // PLAN REFERENCE</div>
+    <h1>BODY <span class="armor">BENEFITS</span></h1>
+    <div class="sub">MEDICAL · DENTAL · VISION</div>
+  </header>
+
+  <div class="card" style="--ac:var(--green)"><span class="tl"></span><span class="br"></span>
+    <h2>What It Costs You</h2>
+    <div class="ctrls">
+      <div class="ctrl"><label>Who's covered</label>
+        <select id="tier" onchange="render()">
+          <option value="ee">Employee</option>
+          <option value="es">Employee + spouse</option>
+          <option value="ec">Employee + child(ren)</option>
+          <option value="fam">Family</option>
+        </select></div>
+      <div class="ctrl"><label>Medical</label>
+        <select id="med" onchange="render()">
+          <option value="premium">Premium $1,000</option>
+          <option value="mid">Mid $2,000</option>
+          <option value="core" selected>Core $3,000 (HDHP)</option>
+          <option value="none">Waive</option>
+        </select></div>
+      <div class="ctrl"><label>Dental</label>
+        <select id="den" onchange="render()">
+          <option value="base">Base</option>
+          <option value="buyup">Buy-Up</option>
+          <option value="none">Waive</option>
+        </select></div>
+      <div class="ctrl"><label>Vision</label>
+        <select id="vis" onchange="render()">
+          <option value="std">Superior Vision</option>
+          <option value="none">Waive</option>
+        </select></div>
+    </div>
+
+    <div class="stack">
+      <div id="lines"></div>
+      <div class="tot"><span class="k">PER YEAR</span><span class="n" id="annual">—</span></div>
+      <div class="worst" id="worst"></div>
+    </div>
+    <div class="note">Rates are per pay period as printed in the guide. Bi-weekly is exactly 2&times; weekly, so the annual figure is the same either way (weekly &times; 52 = bi-weekly &times; 26).</div>
+  </div>
+
+  <div class="card"><span class="tl"></span><span class="br"></span>
+    <h2>Medical · UMR</h2>
+    <div class="admin">Administered by United Medical Resources (UMR) &mdash; two traditional PPOs plus a qualified HDHP with optional HSA. All three use the <b>UHC Choice Plus</b> network, pay in-network preventive care at 100%, and include Teladoc. Find a provider at <a href="https://member.umr.com/">member.umr.com</a>.</div>
+    <div class="scroll"><table id="medTable">
+      <thead><tr><th>Plan feature</th><th data-p="premium">Premium $1,000</th><th data-p="mid">Mid $2,000</th><th data-p="core">Core $3,000</th></tr></thead>
+      <tbody>
+        <tr><th>Annual deductible <small>ind. / family</small></th>
+          <td data-p="premium">$1,000 / $2,000<span class="oon">$3,000 / $6,000 out</span></td>
+          <td data-p="mid">$2,000 / $4,000<span class="oon">$6,000 / $12,000 out</span></td>
+          <td data-p="core">$3,000 / $6,000<span class="oon">$6,000 / $12,000 out</span></td></tr>
+        <tr><th>Coinsurance</th>
+          <td data-p="premium">20%<span class="oon">40% out</span></td>
+          <td data-p="mid">20%<span class="oon">50% out</span></td>
+          <td data-p="core">0%<span class="oon">20% out</span></td></tr>
+        <tr class="hl"><th>Max medical out-of-pocket <small>ind. / family</small></th>
+          <td data-p="premium">$6,000 / $12,000<span class="oon">$12,000 / $24,000 out</span></td>
+          <td data-p="mid">$7,150 / $14,300<span class="oon">$12,000 / $24,000 out</span></td>
+          <td data-p="core">$4,000 / $8,000<span class="oon">$8,000 / $16,000 out</span></td></tr>
+
+        <tr class="grp"><th colspan="4">Doctor's office</th></tr>
+        <tr><th>Preventive care</th>
+          <td data-p="premium">100% paid*<span class="oon">40% after ded. out</span></td>
+          <td data-p="mid">100% paid*<span class="oon">50% after ded. out</span></td>
+          <td data-p="core">100% paid*<span class="oon">20% after ded. out</span></td></tr>
+        <tr><th>Primary care visit</th>
+          <td data-p="premium">$20 copay</td><td data-p="mid">$40 copay</td><td data-p="core">$30 after ded.</td></tr>
+        <tr><th>Specialist visit</th>
+          <td data-p="premium">$60 copay</td><td data-p="mid">$80 copay</td><td data-p="core">$60 after ded.</td></tr>
+        <tr><th>Urgent care center</th>
+          <td data-p="premium">$50 copay</td><td data-p="mid">$75 copay</td><td data-p="core">$50 after ded.</td></tr>
+        <tr><th>Emergency room <small>waived if admitted</small></th>
+          <td data-p="premium">$800 copay</td><td data-p="mid">$800 copay</td><td data-p="core">$800 copay</td></tr>
+        <tr><th>Outpatient facility</th>
+          <td data-p="premium">20% after ded.</td><td data-p="mid">20% after ded.</td><td data-p="core">$350 after ded.</td></tr>
+        <tr><th>Inpatient hospital</th>
+          <td data-p="premium">20% after ded.</td><td data-p="mid">20% after ded.</td><td data-p="core">$500 after ded.</td></tr>
+
+        <tr class="grp"><th colspan="4">Prescriptions</th></tr>
+        <tr><th>Medical deductible applies?</th>
+          <td data-p="premium">No</td><td data-p="mid">No</td><td data-p="core">Yes</td></tr>
+        <tr><th>Tier 1 / 2 / 3</th>
+          <td data-p="premium">$10 / $35 / $70</td><td data-p="mid">$10 / $35 / $70</td>
+          <td data-p="core">$10 / $35 / $70<span class="oon">after ded.</span></td></tr>
+        <tr><th>Specialty <small>tier 1 / 2 / 3</small></th>
+          <td data-p="premium">$10 / $125 / $250</td><td data-p="mid">$10 / $125 / $250</td>
+          <td data-p="core">$10 / $125 / $250<span class="oon">after ded.</span></td></tr>
+        <tr><th>90-day supply <small>mail order</small></th>
+          <td data-p="premium">$25 / $87.50 / $175</td><td data-p="mid">$25 / $87.50 / $175</td>
+          <td data-p="core">$25 / $87.50 / $175<span class="oon">after ded.</span></td></tr>
+
+        <tr class="grp"><th colspan="4">Your cost per pay period</th></tr>
+        <tr><th>Employee</th><td data-p="premium">$72.36 wk &middot; $144.72 bi</td><td data-p="mid">$64.59 wk &middot; $129.18 bi</td><td data-p="core">$11.47 wk &middot; $22.94 bi</td></tr>
+        <tr><th>Employee + spouse</th><td data-p="premium">$159.19 wk &middot; $318.38 bi</td><td data-p="mid">$142.09 wk &middot; $284.18 bi</td><td data-p="core">$126.61 wk &middot; $253.23 bi</td></tr>
+        <tr><th>Employee + child(ren)</th><td data-p="premium">$140.24 wk &middot; $280.47 bi</td><td data-p="mid">$125.18 wk &middot; $250.35 bi</td><td data-p="core">$111.54 wk &middot; $223.08 bi</td></tr>
+        <tr><th>Family</th><td data-p="premium">$219.83 wk &middot; $439.66 bi</td><td data-p="mid">$196.22 wk &middot; $392.45 bi</td><td data-p="core">$174.85 wk &middot; $349.70 bi</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note">* Amounts over Usual, Customary and Reasonable (UCR) charges for out-of-network providers are not covered. Review plan documents for specific details.</div>
+  </div>
+
+  <div class="card" style="--ac:var(--magenta)"><span class="tl"></span><span class="br"></span>
+    <h2>Dental · Delta Dental</h2>
+    <div class="admin">PPO plan administered by Delta Dental, electable as a stand-alone plan. Choose the <b>Base</b> or <b>Buy-Up</b> plan &mdash; both are part of the Delta Dental PPO plus Premier network, with discounts for staying in network and the freedom to see any dentist nationwide (or out of network).</div>
+    <div class="scroll"><table id="denTable">
+      <thead><tr><th>Plan feature</th><th data-p="base">Base</th><th data-p="buyup">Buy-Up</th></tr></thead>
+      <tbody>
+        <tr><th>Annual deductible <small>ind. / family &mdash; excludes preventive care and orthodontia</small></th>
+          <td data-p="base">$50 / $150</td><td data-p="buyup">$50 / $150</td></tr>
+        <tr class="hl"><th>Annual plan maximum <small>per member</small></th>
+          <td data-p="base">$1,250</td><td data-p="buyup">$2,250</td></tr>
+        <tr><th>Orthodontic lifetime max <small>dependent children</small></th>
+          <td data-p="base" class="na">N/A</td><td data-p="buyup">$1,000</td></tr>
+        <tr><th>Preventive &amp; diagnostic <small>exams, X-rays, prophylaxis, fluoride, space maintainers, sealants</small></th>
+          <td data-p="base">Free<span class="oon">does not apply toward deductible</span></td>
+          <td data-p="buyup">Free<span class="oon">does not apply toward deductible</span></td></tr>
+        <tr><th>Basic services <small>fillings, root canal, simple extractions</small></th>
+          <td data-p="base">20%</td><td data-p="buyup">20%</td></tr>
+        <tr><th>Major <small>complex extractions, crowns, dentures, bridges</small></th>
+          <td data-p="base">50%</td><td data-p="buyup">50%</td></tr>
+        <tr><th>Orthodontia <small>$1,000 lifetime maximum</small></th>
+          <td data-p="base" class="na">N/A</td><td data-p="buyup">50%</td></tr>
+
+        <tr class="grp"><th colspan="3">Your cost per pay period</th></tr>
+        <tr><th>Employee</th><td data-p="base">$3.99 wk &middot; $7.98 bi</td><td data-p="buyup">$5.20 wk &middot; $10.40 bi</td></tr>
+        <tr><th>Employee + spouse</th><td data-p="base">$7.99 wk &middot; $15.98 bi</td><td data-p="buyup">$10.21 wk &middot; $20.41 bi</td></tr>
+        <tr><th>Employee + child(ren)</th><td data-p="base">$11.07 wk &middot; $22.14 bi</td><td data-p="buyup">$13.66 wk &middot; $27.33 bi</td></tr>
+        <tr><th>Family</th><td data-p="base">$15.07 wk &middot; $30.14 bi</td><td data-p="buyup">$19.70 wk &middot; $39.40 bi</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note">Members also get access to value-added features including discounts on LASIK vision services.</div>
+  </div>
+
+  <div class="card" style="--ac:var(--amber)"><span class="tl"></span><span class="br"></span>
+    <h2>Vision · MetLife / Superior Vision</h2>
+    <div class="admin">Administered by MetLife using the <b>Superior Vision</b> network (by Versant Health), electable as a stand-alone plan. 60,000+ national network optometrists and ophthalmologists, plus online retailers like Warby Parker, 1800 Contacts, ContactsDirect, Glasses.com and befitting. <b>No vision ID card is issued</b> &mdash; give the provider your Social Security number.</div>
+    <div class="scroll"><table>
+      <thead><tr><th>Plan feature</th><th>In-network</th><th>Out of network</th></tr></thead>
+      <tbody>
+        <tr><th>Well vision exam</th><td>$10 copay</td><td>up to $50 reimbursement</td></tr>
+        <tr><th>Retinal imaging</th><td>up to $39 copay</td><td>applied to exam allowance</td></tr>
+        <tr class="grp"><th colspan="3">Frames &mdash; once every rolling 12 months</th></tr>
+        <tr><th>Frames</th><td>FREE up to $130, then 20% off remaining balance</td><td>up to $70 reimbursement</td></tr>
+        <tr class="grp"><th colspan="3">Lenses</th></tr>
+        <tr><th>Single vision</th><td>$10 copay</td><td>up to $55 reimbursement</td></tr>
+        <tr><th>Bifocal</th><td>$10 copay</td><td>up to $75 reimbursement</td></tr>
+        <tr><th>Trifocal</th><td>$10 copay</td><td>up to $95 reimbursement</td></tr>
+        <tr><th>Lenticular</th><td>$10 copay</td><td>up to $125 reimbursement</td></tr>
+        <tr><th>Standard progressive</th><td>up to $55 + $10 copay</td><td>up to $95 reimbursement</td></tr>
+        <tr><th>Premium progressive</th><td>up to $110 + $10 copay</td><td>up to $95 reimbursement</td></tr>
+        <tr><th>Custom progressive</th><td>up to $225 + $10 copay</td><td>up to $95 reimbursement</td></tr>
+        <tr class="grp"><th colspan="3">Contact lenses &mdash; once every rolling 12 months, in lieu of glasses</th></tr>
+        <tr><th>Elective</th><td>FREE up to $130, then 20% off remaining balance; 10% off disposable</td><td>up to $105 reimbursement</td></tr>
+        <tr><th>Medically necessary</th><td>FREE, covered at 100%</td><td>up to $210 reimbursement</td></tr>
+        <tr class="grp"><th colspan="3">Discounts</th></tr>
+        <tr><th>Laser vision correction <small>once per eye per lifetime</small></th><td>20&ndash;50% off the national average price from contracted providers</td><td class="na">N/A</td></tr>
+        <tr><th>Additional glasses and sunglasses</th><td>20% off additional glasses and sunglasses</td><td class="na">N/A</td></tr>
+        <tr><th>Hearing aid discount</th><td>up to 40% off brand-name hearing aids through the Your Hearing Network &mdash; includes services, hearing aids and accessories</td><td class="na">N/A</td></tr>
+        <tr class="grp"><th colspan="3">Your cost per pay period</th></tr>
+        <tr><th>Employee</th><td colspan="2">$0.82 wk &middot; $1.65 bi</td></tr>
+        <tr><th>Employee + spouse</th><td colspan="2">$1.65 wk &middot; $3.29 bi</td></tr>
+        <tr><th>Employee + child(ren)</th><td colspan="2">$1.83 wk &middot; $3.66 bi</td></tr>
+        <tr><th>Family</th><td colspan="2">$2.87 wk &middot; $5.73 bi</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card"><span class="tl"></span><span class="br"></span>
+    <h2>Read This Before You Elect</h2>
+    <div class="note" style="margin-top:0">
+      <b>Transcribed from photos of the printed benefits guide</b> (medical pp. 8&ndash;9, dental p. 17, vision p. 18). This page is a convenience reference, not a plan document &mdash; confirm every number against the official guide or your enrollment portal before electing.<br><br>
+      In the photo of the medical rate chart the <b>Core $3,000</b> column sits lower than the other two, so its four rate pairs were read in order as employee / +spouse / +child(ren) / family. The employee-only Core rate ($11.47 weekly) is far below the other tiers, which is normal for an employer-subsidized HDHP but worth a second look on your enrollment screen.<br><br>
+      Core $3,000 is the qualified high-deductible plan, so it is the only one eligible for an <b>HSA</b>. Its in-network out-of-pocket maximum ($4,000 individual / $8,000 family) is actually the lowest of the three plans, and it carries 0% coinsurance once the deductible is met &mdash; the tradeoff is that the deductible comes first, including on prescriptions.
+    </div>
+  </div>
+
+  <div class="foot">
+    <a href="index.html">&larr; back to the training hub</a><br>
+    Numbers are from the printed guide. Plan documents govern.
+  </div>
+</div>
+
+<script>
+/* per-pay-period rates, weekly (bi-weekly is exactly 2x) */
+const TIERS=["ee","es","ec","fam"];
+const TIER_LABEL={ee:"Employee",es:"Employee + spouse",ec:"Employee + child(ren)",fam:"Family"};
+const MED={
+  premium:{label:"Medical — Premium $1,000",wk:{ee:72.36,es:159.19,ec:140.24,fam:219.83},oop:{ind:6000,fam:12000},ded:{ind:1000,fam:2000}},
+  mid:    {label:"Medical — Mid $2,000",    wk:{ee:64.59,es:142.09,ec:125.18,fam:196.22},oop:{ind:7150,fam:14300},ded:{ind:2000,fam:4000}},
+  core:   {label:"Medical — Core $3,000",   wk:{ee:11.47,es:126.61,ec:111.54,fam:174.85},oop:{ind:4000,fam:8000}, ded:{ind:3000,fam:6000}}
+};
+const DEN={
+  base: {label:"Dental — Base",  wk:{ee:3.99,es:7.99,ec:11.07,fam:15.07}},
+  buyup:{label:"Dental — Buy-Up",wk:{ee:5.20,es:10.21,ec:13.66,fam:19.70}}
+};
+const VIS={
+  std:{label:"Vision — Superior Vision",wk:{ee:0.82,es:1.65,ec:1.83,fam:2.87}}
+};
+
+const $=id=>document.getElementById(id);
+const money=n=>"$"+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const whole=n=>"$"+n.toLocaleString('en-US',{maximumFractionDigits:0});
+
+function highlight(tableId,plan){
+  const t=$(tableId); if(!t) return;
+  t.querySelectorAll('[data-p]').forEach(c=>c.classList.toggle('pick',c.dataset.p===plan));
+}
+
+function render(){
+  const tier=$("tier").value, med=$("med").value, den=$("den").value, vis=$("vis").value;
+  const picks=[];
+  if(MED[med]) picks.push(MED[med]);
+  if(DEN[den]) picks.push(DEN[den]);
+  if(VIS[vis]) picks.push(VIS[vis]);
+
+  $("lines").innerHTML = picks.length
+    ? picks.map(p=>{const w=p.wk[tier];
+        return `<div class="line"><span>${p.label}</span><span class="v">${money(w)} wk &middot; ${money(w*2)} bi</span></div>`;}).join('')
+    : '<div class="line"><span>Nothing elected</span><span class="v">$0.00</span></div>';
+
+  const wk=picks.reduce((s,p)=>s+p.wk[tier],0);
+  $("annual").textContent=whole(wk*52);
+
+  const m=MED[med];
+  if(m){
+    const solo=tier==="ee";
+    const oop=solo?m.oop.ind:m.oop.fam, ded=solo?m.ded.ind:m.ded.fam;
+    $("worst").innerHTML=
+      `In-network deductible <b>${whole(ded)}</b> &middot; out-of-pocket max <b>${whole(oop)}</b> `+
+      `(${solo?"individual":"family"}).<br>`+
+      `Worst case for the year &mdash; premiums plus the medical out-of-pocket max: <b>${whole(wk*52+oop)}</b>. `+
+      `Dental and vision have their own limits and are not included in that ceiling.`;
+  } else {
+    $("worst").innerHTML="No medical plan elected &mdash; there is no out-of-pocket ceiling on medical costs.";
+  }
+
+  highlight("medTable",med);
+  highlight("denTable",den);
+}
+render();
+</script>
+</body>
+</html>
