@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hollow County</title>
-<meta name="claude:search" content="Hollow County is a top-down 8-bit zombie survival game played in the browser with the keyboard alone. You start with nothing, sneak and scavenge a pixel-art open world for food, water, medical supplies, gear and guns, and fight the undead through a day and night cycle. Skills grow from what you do. A retro tactical survival shooter prototype with permadeath, an old-school zombie apocalypse sandbox.">
+<meta name="claude:search" content="Hollow County is a top-down 8-bit zombie survival game played in the browser with a keyboard or gamepad, or in a VR headset where you aim by turning your head. You start with nothing, sneak and scavenge a pixel-art open world for food, water, medical supplies, gear and guns, and fight the undead through a day and night cycle. Skills grow from what you do. A retro tactical survival shooter prototype with permadeath, an old-school zombie apocalypse sandbox.">
 <style>
 :root{
   /* layout: one pixel-art canvas, integer-scaled and centered on a dark field */
@@ -16,11 +16,15 @@ html,body{margin:0;height:100%;background:var(--field);overflow:hidden}
 body{display:flex;align-items:center;justify-content:center;font-family:var(--font-body);color:var(--phosphor)}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;cursor:default;background:#000;outline:1px solid var(--frame);touch-action:none}
 canvas:focus-visible{outline:1px solid var(--phosphor)}
+#vr{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:600 14px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--field);background:var(--phosphor);border:0;border-radius:2px;padding:10px 16px;cursor:pointer}
+#vr:hover{background:var(--amber)}
+#vr:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 noscript{padding:16px}
 </style>
 </head>
 <body>
 <canvas id="game" width="400" height="225" tabindex="0" aria-label="Hollow County game screen"></canvas>
+<button id="vr" type="button" hidden>Play in headset (H)</button>
 <noscript>Hollow County needs JavaScript to run.</noscript>
 <script>
 (()=>{'use strict';
@@ -318,6 +322,8 @@ const ZT={walker:{hp:100,spd:27,dmg:10,sc:1,door:12},runner:{hp:60,spd:76,dmg:7,
 let S=null,mode='title',savedGame=null,cam={x:0,y:0},frameT=0,look=defaultLook(),focus=0;
 const LOOK_KEY='hollow-county.look.v1';
 const K={},KJ={};
+// analog input from controllers and the headset: move vector, stick aim angle, head-gaze point on screen, device kind
+const input={mx:0,my:0,aim:null,gaze:null,pad:null},padK={};
 const need=lv=>10+lv*12,lv=k=>S.p.skills[k].lv;
 function newPlayer(){return{x:0,y:0,hp:100,maxHp:100,stam:100,hunger:72,thirst:68,bleed:false,armor:0,ang:0,face:0,lock:null,dir:0,anim:0,moving:false,sprinting:false,crouch:false,exhaust:false,
   cur:0,melee:0,own:{},mags:{},ammo:{'9mm':0,shell:0,'762':0,'556':0},items:{bandage:0,medkit:0,food:0,water:0},pack:false,light:false,lightOn:true,supp:false,
@@ -388,7 +394,7 @@ function trySpawn(){const p=S.p,a=rand()*TAU,d=(15.5+rand()*10)*16,x=p.x+Math.co
   const want=Math.min(85,2+danger(p.x/16,p.y/16)*22+(S.day-1)*3+(darkness()>.5?5:0)+S.heat*10);
   if(near<want&&rand()<.25+dg)spawnZombie(x,y)}
 function hurtPlayer(d,z){const p=S.p;if(p.armor>0){const a=d*.5;p.armor=Math.max(0,p.armor-a*1.4);d-=a;if(p.armor<=0)msg('YOUR VEST IS SHREDDED','#f0c040')}
-  p.hp-=d;p.hurtT=.35;p.lastHit=0;S.shake=Math.max(S.shake,3);sfx.hurt();if(!p.bleed&&rand()<(p.armor>0?.12:.28)){p.bleed=true;msg('YOU ARE BLEEDING. BANDAGE IT.','#e04040')}
+  p.hp-=d;p.hurtT=.35;p.lastHit=0;rumble(1,160);S.shake=Math.max(S.shake,3);sfx.hurt();if(!p.bleed&&rand()<(p.armor>0?.12:.28)){p.bleed=true;msg('YOU ARE BLEEDING. BANDAGE IT.','#e04040')}
   for(let k=0;k<6;k++)S.parts.push({x:p.x,y:p.y-3,vx:(rand()-.5)*60,vy:(rand()-.5)*60,t:.35,col:'#c02020'});S.search=null;
   if(p.hp<=0){p.hp=0;mode='dead';S.deadT=0;sfx.die();clearSave()}}
 function damageZombie(z,dmg,ang,how){z.hp-=dmg;z.flash=.09;z.kx+=Math.cos(ang)*dmg*.9/z.sc;z.ky+=Math.sin(ang)*dmg*.9/z.sc;z.aware=Math.max(z.aware,6);sfx.hit();
@@ -465,7 +471,7 @@ function melee(){const p=S.p,m=MELEE[p.melee];p.kcd=m.rate*(1-.03*lv('brawl'));p
 function shoot(w){const p=S.p;p.mags[w.id]--;p.cd=w.rate;S.search=null;let sp=w.spread*(1-.06*lv('mark'));if(p.aiming)sp*=.4;if(p.crouch)sp*=.8;if(p.moving)sp*=p.sprinting?2.3:1.45;
   const c=Math.cos(p.ang),s=Math.sin(p.ang),bx=p.x+c*(w.len+3),by=p.y-2+s*(w.len+3),n=w.pellets||1;
   for(let k=0;k<n;k++){const a=p.ang+(rand()-.5)*2*sp;S.bullets.push({x:bx,y:by,dx:Math.cos(a),dy:Math.sin(a),left:w.range*(n>1?.75+rand()*.5:1),dmg:w.dmg,pierce:w.pierce||0,hit:[]})}
-  const quiet=p.supp&&w.supp;p.flash=quiet?.03:.06;S.shake=Math.max(S.shake,w.shake*(p.aiming?.7:1));
+  const quiet=p.supp&&w.supp;rumble(Math.min(1,w.shake/4.5),60);p.flash=quiet?.03:.06;S.shake=Math.max(S.shake,w.shake*(p.aiming?.7:1));
   S.parts.push({x:p.x,y:p.y-2,vx:-s*40+(rand()-.5)*20,vy:c*40+(rand()-.5)*20,t:.5,col:w.id==='shotgun'?'#c03030':'#d8b040',stay:true});
   if(quiet)sfx.supp();else sfx[w.id]();const nr=w.noise*(quiet?.35:1);makeNoise(p.x,p.y,nr,true);S.heat=Math.min(2,S.heat+nr/170)}
 function useItem(kind){const p=S.p;if(p.items[kind]<=0){float('NO '+ITEM_NAME[kind],p.x,p.y-16,'#e04040');return}
@@ -474,8 +480,8 @@ function useItem(kind){const p=S.p;if(p.items[kind]<=0){float('NO '+ITEM_NAME[ki
   else if(kind==='food'){if(p.hunger>95)return;p.items.food--;p.hunger=Math.min(100,p.hunger+42);sfx.eat();float('ATE',p.x,p.y-16,'#a8e6a0')}
   else{if(p.thirst>95)return;p.items.water--;p.thirst=Math.min(100,p.thirst+48);sfx.eat();float('DRANK',p.x,p.y-16,'#a8e6a0')}}
 function updPlayer(dt){const p=S.p;
-  let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),iy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
-  if(ix&&iy){ix*=.7071;iy*=.7071}p.moving=!!(ix||iy);
+  let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+input.mx,iy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0)+input.my;
+  const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}p.moving=il>.05;
   if(KJ.KeyC)p.crouch=!p.crouch;
   p.aiming=!p.moving&&!WEAPONS[p.cur].melee;
   const sprint=(K.ShiftLeft||K.ShiftRight)&&p.moving&&!p.exhaust;if(sprint)p.crouch=false;p.sprinting=sprint;
@@ -484,10 +490,14 @@ function updPlayer(dt){const p=S.p;
   else{p.stam=Math.min(p.maxStam,p.stam+(p.moving?9:17)*(p.hunger>15?1:.5)*dt);if(p.stam>28)p.exhaust=false}
   moveBox(p,ix*sp*dt,iy*sp*dt,3.5);if(p.moving)p.anim+=dt*(sprint?11:p.crouch?4:7);
   // facing follows movement; holding the attack key keeps your facing so you can back away while fighting
-  if(p.moving&&!K.Space)p.face=Math.atan2(iy,ix);
+  // with a headset you face the point you are looking at; with a gamepad, where the right stick points
+  const free=input.gaze||input.aim!=null;
+  if(input.gaze){const gx=input.gaze.x+cam.x-p.x,gy=input.gaze.y+cam.y-(p.y-2);if(gx*gx+gy*gy>64)p.face=Math.atan2(gy,gx)}
+  else if(input.aim!=null)p.face=input.aim;
+  else if(p.moving&&!K.Space)p.face=Math.atan2(iy,ix);
   // aim assist: snap to the nearest zombie you can see inside a cone ahead
   {const w0=WEAPONS[p.cur],rng=w0.melee?44:Math.min(w0.range,215);let ang=p.face,best=null,bd=1e9;
-    for(const z of S.zs){if(!z.vis)continue;const dx=z.x-p.x,dy=z.y-3-(p.y-2),d=Math.hypot(dx,dy);if(d>rng||d>=bd)continue;let da=Math.atan2(dy,dx)-p.face;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<.46){bd=d;best=z;ang=p.face+da}}
+    for(const z of S.zs){if(!z.vis)continue;const dx=z.x-p.x,dy=z.y-3-(p.y-2),d=Math.hypot(dx,dy);if(d>rng)continue;let da=Math.atan2(dy,dx)-p.face;da=Math.atan2(Math.sin(da),Math.cos(da));const sc=free?Math.abs(da)*100:d;if(Math.abs(da)<(free?.3:.46)&&sc<bd){bd=sc;best=z;ang=p.face+da}}
     p.ang=ang;p.lock=best}
   const c=Math.cos(p.face),s=Math.sin(p.face);p.dir=Math.abs(c)>=Math.abs(s)-1e-6?(c>0?2:3):(s>0?0:1);
   // footsteps
@@ -504,7 +514,7 @@ function updPlayer(dt){const p=S.p;
   const w=WEAPONS[p.cur];if(KJ.KeyR)startReload();
   const tap=KJ.Space,fire=K.Space||tap;
   if(fire){if(w.melee){if(p.kcd<=0)melee()}else if(p.reload<=0&&p.cd<=0&&(w.auto||tap)){if((p.mags[w.id]|0)>0)shoot(w);else if(p.ammo[w.ammo]>0)startReload();else if(tap){sfx.empty();float('NO AMMO',p.x,p.y-16,'#e04040')}}}
-  if(KJ.KeyB&&p.kcd<=0)melee();if(KJ.KeyG)cycle(1);
+  if(KJ.KeyB&&p.kcd<=0)melee();if(KJ.KeyG)cycle(1);if(KJ.PrevWeapon)cycle(-1);
   if(KJ.KeyQ)useItem('bandage');if(KJ.KeyV)useItem('medkit');if(KJ.KeyX)useItem('food');if(KJ.KeyZ)useItem('water');
   if(KJ.KeyF){if(p.light){p.lightOn=!p.lightOn;sfx.empty()}else float('NO FLASHLIGHT',p.x,p.y-16,'#e04040')}
   // interaction
@@ -531,7 +541,7 @@ function update(dt){S.t+=dt;frameT+=dt;const d=dayNum();if(d>S.day){S.day=d;msg(
   for(let i=S.floats.length-1;i>=0;i--){const f=S.floats[i];f.t-=dt;f.y-=12*dt;if(f.t<=0)S.floats.splice(i,1)}
   for(let i=S.log.length-1;i>=0;i--){S.log[i].t-=dt;if(S.log[i].t<=0)S.log.splice(i,1)}
   S.saveT+=dt;if(S.saveT>12){S.saveT=0;save()}
-  const p=S.p,k=Math.min(1,dt*3.5);cam.fx+=(p.x-W/2+Math.cos(p.face)*44-cam.fx)*k;cam.fy+=(p.y-H/2+Math.sin(p.face)*28-cam.fy)*k;cam.x=clamp(Math.round(cam.fx),0,MAP*16-W);cam.y=clamp(Math.round(cam.fy),0,MAP*16-H);
+  const p=S.p,k=Math.min(1,dt*3.5);let lx=Math.cos(p.face)*44,ly=Math.sin(p.face)*28;if(input.gaze){lx=(input.gaze.x-W/2)*.3;ly=(input.gaze.y-H/2)*.3}cam.fx+=(p.x-W/2+lx-cam.fx)*k;cam.fy+=(p.y-H/2+ly-cam.fy)*k;cam.x=clamp(Math.round(cam.fx),0,MAP*16-W);cam.y=clamp(Math.round(cam.fy),0,MAP*16-H);
   for(const k in KJ)delete KJ[k]}
 
 // ---------------------------------------------------------------- rendering
@@ -608,9 +618,10 @@ function drawHUD(){const p=S.p,h=hourNow(),hh=Math.floor(h),mm=Math.floor((h-hh)
   let ly=5;for(const m of S.log){ctx.globalAlpha=clamp(m.t,0,1);textS(m.s,W/2,ly,m.col,1,1);ly+=8}ctx.globalAlpha=1;
   if(S.hintT>0&&S.log.length<3){const a=clamp(S.hintT/3,0,1);ctx.globalAlpha=a;textS('WASD OR ARROWS MOVE  SPACE ATTACK  SHIFT SPRINT  C CROUCH  E SEARCH  TAB MAP',W/2,H-52,DIM,1,1);ctx.globalAlpha=1}}
 function drawReticle(){const p=S.p,w=WEAPONS[p.cur],z=p.lock,col=p.reload>0?AM:'#f4f4f4';
+  if(input.gaze){const x=Math.round(input.gaze.x),y=Math.round(input.gaze.y);for(const[a,b,c,e]of[[x-5,y,3,1],[x+3,y,3,1],[x,y-5,1,3],[x,y+3,1,3]]){R(ctx,a-1,b-1,c+2,e+2,'rgba(5,6,10,.6)');R(ctx,a,b,c,e,col)}}
   if(z&&S.zs.includes(z)){const x=Math.round(z.x-cam.x),y=Math.round(z.y-cam.y)-3,r=Math.round(8*z.sc);ctx.fillStyle=w.melee?'#f4f4f4':RD;
     for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.fillRect(x+a*r-(a>0?2:0),y+b*r,3,1);ctx.fillRect(x+a*r,y+b*r-(b>0?2:0),1,3)}return}
-  if(w.melee)return;const x=Math.round(p.x-cam.x+Math.cos(p.face)*46),y=Math.round(p.y-2-cam.y+Math.sin(p.face)*46);
+  if(w.melee||input.gaze)return;const x=Math.round(p.x-cam.x+Math.cos(p.face)*46),y=Math.round(p.y-2-cam.y+Math.sin(p.face)*46);
   for(const[a,b,c,e]of[[x-4,y,3,1],[x+2,y,3,1],[x,y-4,1,3],[x,y+2,1,3]]){R(ctx,a-1,b-1,c+2,e+2,'rgba(5,6,10,.6)');R(ctx,a,b,c,e,col)}}
 function panel(x,y,w,h){R(ctx,x,y,w,h,'rgba(5,8,10,.9)');ctx.fillStyle=PH;for(const[a,b]of[[x,y],[x+w-6,y],[x,y+h-1],[x+w-6,y+h-1]])ctx.fillRect(a,b,6,1);for(const[a,b]of[[x,y],[x+w-1,y],[x,y+h-6],[x+w-1,y+h-6]])ctx.fillRect(a,b,1,6)}
 function drawSheet(){const p=S.p;R(ctx,0,0,W,H,'rgba(0,0,0,.6)');panel(6,6,208,H-12);panel(220,6,174,H-12);
@@ -624,13 +635,16 @@ function drawSheet(){const p=S.p;R(ctx,0,0,W,H,'rgba(0,0,0,.6)');panel(6,6,208,H
   if(Math.floor(frameT*4)%2){R(ctx,ox0+Math.floor(p.x/16)-2,oy0+Math.floor(p.y/16)-2,4,4,'#05060a');R(ctx,ox0+Math.floor(p.x/16)-1,oy0+Math.floor(p.y/16)-1,2,2,'#ffffff')}
   text('TAB TO CLOSE',307,H-17,DIM,1,1)}
 const CONTROLS=[['WASD / ARROWS','MOVE AND FACE'],['SPACE','ATTACK / FIRE'],['HOLD SPACE','KEEP FACING AS YOU MOVE'],['B','QUICK MELEE'],['SHIFT','SPRINT'],['C','CROUCH / SNEAK'],['E','SEARCH, DOORS'],['R','RELOAD'],['1-6 / G','WEAPONS'],['Q V X Z','BANDAGE MEDKIT EAT DRINK'],['F','FLASHLIGHT'],['TAB','MAP AND SKILLS'],['P','PAUSE'],['M','SOUND']];
-function drawControls(x,y){for(const[k,d]of CONTROLS){text(k,x,y,AM);text(d,x+60,y,'#d8d8d8');y+=7}}
+const CONTROLS_XR=[['TURN YOUR HEAD','LOOK AND AIM'],['LEFT STICK','MOVE'],['RIGHT TRIGGER','ATTACK / FIRE'],['LEFT TRIGGER','SPRINT'],['LEFT GRIP','CROUCH / SNEAK'],['RIGHT GRIP','RELOAD'],['A','SEARCH, DOORS'],['B','QUICK MELEE'],['X / Y','BANDAGE / MEDKIT'],['R STICK SIDE','SWITCH WEAPON'],['R STICK UP/DN','EAT / DRINK'],['R STICK CLICK','FLASHLIGHT'],['L STICK CLICK','MAP AND SKILLS']];
+const CONTROLS_PAD=[['LEFT STICK','MOVE'],['RIGHT STICK','AIM'],['RT','ATTACK / FIRE'],['LT','SPRINT'],['LB','CROUCH / SNEAK'],['RB','QUICK MELEE'],['A','SEARCH, DOORS'],['B','RELOAD'],['X','BANDAGE'],['Y','NEXT WEAPON'],['D-PAD UP/DOWN','EAT / DRINK'],['D-PAD LEFT','MEDKIT'],['D-PAD RIGHT','FLASHLIGHT'],['BACK','MAP AND SKILLS'],['START','PAUSE']];
+const okKey=()=>input.pad?'A':'ENTER';
+function drawControls(x,y){for(const[k,d]of input.pad==='xr'?CONTROLS_XR:input.pad==='std'?CONTROLS_PAD:CONTROLS){text(k,x,y,AM);text(d,x+60,y,'#d8d8d8');y+=7}}
 function drawTitle(){const t=frameT,cx=Math.round(960+Math.cos(t*.05)*420),cy=Math.round(1100+Math.sin(t*.07)*300);drawGround(cx,cy);drawObjects(cx,cy);R(ctx,0,0,W,H,'rgba(4,6,18,.74)');
   textS('HOLLOW COUNTY',W/2,26,'#e8e8e8',4,1);R(ctx,W/2-104,50,208,1,RD);textS('YOU HAVE NOTHING. THE COUNTY HAS EVERYTHING. TAKE IT QUIETLY.',W/2,56,PH,1,1);
   panel(40,70,196,118);drawControls(50,78);
   panel(244,70,116,118);let y=78;for(const s of['START WITH BARE HANDS.','','LOOT CARS, HOUSES,','THE POLICE STATION,','THE CHECKPOINT.','','GUNFIRE IS LOUD.','LOUD DRAWS THE DEAD.','','FACE A TARGET AND YOUR','AIM FINDS IT. STAND','STILL TO SHOOT STRAIGHT.','','WHAT YOU DO SHAPES','WHO YOU BECOME.']){text(s,252,y,s.includes('LOUD')?AM:'#d8d8d8');y+=7}
-  if(Math.floor(t*2)%2)textS(savedGame?'PRESS ENTER TO CONTINUE':'PRESS ENTER TO START',W/2,196,'#f4f4f4',2,1);
-  if(!document.hasFocus())textS('CLICK THE GAME ONCE SO IT CAN HEAR YOUR KEYS',W/2,212,AM,1,1);else if(savedGame)textS('N: ABANDON SAVE AND START OVER',W/2,212,DIM,1,1)}
+  if(Math.floor(t*2)%2)textS('PRESS '+okKey()+(savedGame?' TO CONTINUE':' TO START'),W/2,196,'#f4f4f4',2,1);
+  if(xr||xrMode){}else if(!document.hasFocus()&&!input.pad)textS('CLICK THE GAME ONCE SO IT CAN HEAR YOUR KEYS',W/2,212,AM,1,1);else if(savedGame)textS('N: ABANDON SAVE AND START OVER',W/2,212,DIM,1,1)}
 // character creation -------------------------------------------------
 const CROWS=[['NAME'],['SKIN',SKINS,'skin'],['HAIR / HEADGEAR',HEADS,'head'],['FACE',FACES,'face'],['JACKET',TOPS,'top'],['PANTS',PANTS,'pants']];
 function setPreset(i){const n=PRESETS.length;i=(i+n)%n;look={preset:i,name:PRESETS[i].name,...PRESETS[i].look};lookChanged()}
@@ -656,39 +670,111 @@ function drawCreate(){const t=frameT,cx=Math.round(960+Math.cos(t*.05)*420),cy=M
     const v=r[1][look[r[2]]];text('<',250,y+9,f?AM:DIM);text('>',384,y+9,f?AM:DIM);
     if(r[2]==='skin'){R(ctx,304,y+7,28,8,'#05060a');R(ctx,305,y+8,26,6,v)}else if(r[2]==='face')text(v,318,y+9,'#f4f4f4',1,1);else{R(ctx,262,y+7,12,8,'#05060a');R(ctx,263,y+8,10,6,v[1]);text(v[0],280,y+9,'#f4f4f4')}});
   text(pk.bio[0],W/2,180,'#d8d8d8',1,1);text(pk.bio[1],W/2,188,'#d8d8d8',1,1);text('KNACK: '+SKILLS.find(a=>a[0]===pk.perk)[1]+' LEVEL 1',W/2,196,AM,1,1);
-  R(ctx,W/2-52,204,104,16,'#24402a');R(ctx,W/2-51,205,102,14,'#10161a');text('PRESS ENTER TO BEGIN',W/2,210,Math.floor(t*2)%2?'#f4f4f4':PH,1,1)}
+  R(ctx,W/2-52,204,104,16,'#24402a');R(ctx,W/2-51,205,102,14,'#10161a');text('PRESS '+okKey()+' TO BEGIN',W/2,210,Math.floor(t*2)%2?'#f4f4f4':PH,1,1)}
 function drawDead(){S.deadT+=1/60;R(ctx,0,0,W,H,'rgba(60,0,0,'+Math.min(.72,S.deadT*.5)+')');if(S.deadT<.8)return;const p=S.p,mins=Math.floor(S.t/60);
   textS('YOU DIED',W/2,50,'#f4f4f4',5,1);textS(S.cause||'THE DEAD GOT YOU',W/2,84,RD,1,1);
   textS('SURVIVED '+(S.day-1)+' DAYS, '+mins+' MINUTES',W/2,100,'#e8e8e8',1,1);textS('KILLS '+S.kills,W/2,110,'#e8e8e8',1,1);textS(p.look.name+', THE '+p.title,W/2,120,AM,1,1);
-  if(S.deadT>1.6&&Math.floor(frameT*2)%2)textS('PRESS ENTER TO START AGAIN',W/2,150,'#f4f4f4',2,1)}
-function render(){if(mode==='title'){drawTitle();return}if(mode==='create'){drawCreate();return}
+  if(S.deadT>1.6&&Math.floor(frameT*2)%2)textS('PRESS '+okKey()+' TO START AGAIN',W/2,150,'#f4f4f4',2,1)}
+function render(){const showVr=!!xrMode&&!xr&&(mode==='title'||mode==='pause');if(vrBtn.hidden===showVr)vrBtn.hidden=!showVr;
+  if(mode==='title'){drawTitle();return}if(mode==='create'){drawCreate();return}
   drawScene();drawHUD();
   if(mode==='sheet')drawSheet();
-  else if(mode==='pause'){R(ctx,0,0,W,H,'rgba(0,0,0,.6)');textS('PAUSED',W/2,24,'#f4f4f4',4,1);panel(102,56,196,118);drawControls(112,64);textS('PRESS P OR ENTER TO RESUME',W/2,184,PH,1,1)}
+  else if(mode==='pause'){R(ctx,0,0,W,H,'rgba(0,0,0,.6)');textS('PAUSED',W/2,24,'#f4f4f4',4,1);panel(102,56,196,118);drawControls(112,64);textS(input.pad?'PRESS A TO RESUME':'PRESS P OR ENTER TO RESUME',W/2,184,PH,1,1)}
   else if(mode==='dead')drawDead();
   if(mode==='play')drawReticle()}
 
 // ---------------------------------------------------------------- input
 // keyboard only. A click does nothing but give the game keyboard focus, which an embedded page needs.
 cv.addEventListener('mousedown',()=>{initAudio();cv.focus()});
-addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace'].includes(e.code))e.preventDefault();initAudio();if(mode==='create'){createKey(e);return}if(e.repeat)return;K[e.code]=true;KJ[e.code]=true;
-  if(e.code==='KeyM'){muted=!muted;if(S)float(muted?'SOUND OFF':'SOUND ON',S.p.x,S.p.y-16)}
-  if(mode==='title'&&e.code==='KeyN'&&savedGame){clearSave();world=genWorld((Math.random()*2**31)|0)}
-  else if(mode==='title'&&e.code==='Enter'){if(savedGame)startGame(savedGame);else mode='create'}
-  else if(mode==='dead'&&e.code==='Enter'&&S.deadT>1.6){savedGame=null;look={...S.p.look};mode='create'}
-  else if(mode==='play'&&(e.code==='KeyP'||e.code==='Escape')){mode='pause';save()}
-  else if(mode==='pause'&&(e.code==='KeyP'||e.code==='Escape'||e.code==='Enter')){mode='play';delete KJ[e.code]}
-  else if(mode==='play'&&e.code==='Tab'){mode='sheet'}
-  else if(mode==='sheet'&&(e.code==='Tab'||e.code==='Escape')){mode='play';delete KJ[e.code]}});
+addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace'].includes(e.code))e.preventDefault();keyDown(e.code,e.key,e.repeat)});
+function keyDown(code,key,repeat){initAudio();if(code==='KeyH'&&xrMode&&!xr&&!(mode==='create'&&focus===1)){enterXR();return}
+  if(mode==='create'){createKey({code,key});return}if(repeat)return;K[code]=true;KJ[code]=true;
+  if(code==='KeyM'){muted=!muted;if(S)float(muted?'SOUND OFF':'SOUND ON',S.p.x,S.p.y-16)}
+  if(mode==='title'&&code==='KeyN'&&savedGame){clearSave();world=genWorld((Math.random()*2**31)|0)}
+  else if(mode==='title'&&code==='Enter'){if(savedGame)startGame(savedGame);else mode='create'}
+  else if(mode==='dead'&&code==='Enter'&&S.deadT>1.6){savedGame=null;look={...S.p.look};mode='create'}
+  else if(mode==='play'&&(code==='KeyP'||code==='Escape')){mode='pause';save()}
+  else if(mode==='pause'&&(code==='KeyP'||code==='Escape'||code==='Enter')){mode='play';delete KJ[code]}
+  else if(mode==='play'&&code==='Tab'){mode='sheet'}
+  else if(mode==='sheet'&&(code==='Tab'||code==='Escape')){mode='play';delete KJ[code]}}
 addEventListener('keyup',e=>{K[e.code]=false});
-addEventListener('blur',()=>{for(const k in K)K[k]=false;if(mode==='play'){mode='pause';save()}});
+addEventListener('blur',()=>{if(xr)return;for(const k in K)K[k]=false;if(mode==='play'){mode='pause';save()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 // ---------------------------------------------------------------- main loop & boot
+// ---------------------------------------------------------------- controllers
+// Controller buttons are turned into the same key codes the keyboard uses, so the game has one set of controls.
+function pollPads(){const want={},menu=mode!=='play';let mx=0,my=0,aim=null,kind=null;
+  const nav=(x,y)=>{if(!menu)return;if(x<-.6)want.ArrowLeft=1;if(x>.6)want.ArrowRight=1;if(y<-.6)want.ArrowUp=1;if(y>.6)want.ArrowDown=1};
+  if(xr)for(const src of xr.session.inputSources){const g=src.gamepad;if(!g)continue;kind='xr';const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[2]||0,ay=g.axes[3]||0;
+    if(src.handedness==='left'){if(Math.hypot(ax,ay)>.2){mx+=ax;my+=ay}nav(ax,ay);if(b(0))want.ShiftLeft=1;if(b(1))want.KeyC=1;if(b(3))want.Tab=1;if(b(4))want.KeyQ=1;if(b(5))want.KeyV=1}
+    else{if(b(0))want[menu?'Enter':'Space']=1;if(b(1))want.KeyR=1;if(b(4))want[menu?'Enter':'KeyE']=1;if(b(5))want[menu?'Escape':'KeyB']=1;if(b(3))want.KeyF=1;
+      if(menu)nav(ax,ay);else{if(ax>.7)want.KeyG=1;if(ax<-.7)want.PrevWeapon=1;if(ay<-.7)want.KeyX=1;if(ay>.7)want.KeyZ=1}}}
+  let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}
+  for(const g of pads){if(!g||!g.connected||g.mapping!=='standard')continue;kind=kind||'std';const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),a=g.axes;
+    if(Math.hypot(a[0],a[1])>.2){mx+=a[0];my+=a[1]}nav(a[0],a[1]);if(Math.hypot(a[2]||0,a[3]||0)>.35)aim=Math.atan2(a[3],a[2]);
+    if(menu){if(b(12))want.ArrowUp=1;if(b(13))want.ArrowDown=1;if(b(14))want.ArrowLeft=1;if(b(15))want.ArrowRight=1;if(b(0))want.Enter=1;if(b(1))want.Escape=1}
+    else{if(b(0))want.KeyE=1;if(b(1))want.KeyR=1;if(b(12))want.KeyX=1;if(b(13))want.KeyZ=1;if(b(14))want.KeyV=1;if(b(15))want.KeyF=1}
+    if(b(7))want[menu?'Enter':'Space']=1;if(b(6))want.ShiftLeft=1;if(b(4))want.KeyC=1;if(b(5))want.KeyB=1;if(b(2))want.KeyQ=1;if(b(3))want.KeyG=1;if(b(8))want.Tab=1;if(b(9))want.KeyP=1}
+  for(const c in want)if(!padK[c]){padK[c]=1;keyDown(c,'',false)}
+  for(const c in padK)if(padK[c]&&!want[c]){padK[c]=0;K[c]=false}
+  input.mx=mx;input.my=my;input.aim=aim;if(kind)input.pad=kind}
+function rumble(str,ms){try{if(xr)for(const src of xr.session.inputSources){const h=src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];if(h&&h.pulse)h.pulse(str,ms)}
+  const pads=navigator.getGamepads?navigator.getGamepads():[];for(const g of pads)if(g&&g.vibrationActuator&&g.vibrationActuator.playEffect)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:str,weakMagnitude:str*.6}).catch(()=>{})}catch(e){}}
+
+// ---------------------------------------------------------------- headset mode (WebXR)
+// The game is drawn on a large screen floating in front of the player. The headset's head pose is read
+// every frame: the point on that screen the player is looking at becomes the aim point (input.gaze).
+const XR_W=3,XR_H=XR_W*H/W,XR_D=2.3,GAZE_GAIN=1.35;let xr=null,xrMode=null;
+const vrBtn=document.getElementById('vr');
+const VS='#version 300 es\nin vec3 p;in vec2 uv;uniform mat4 P,V;out vec2 vUv;void main(){vUv=uv;gl_Position=P*V*vec4(p,1.);}';
+// keeps the pixel art crisp without shimmer as the head moves
+const FS='#version 300 es\nprecision highp float;in vec2 vUv;uniform sampler2D t;uniform vec2 ts;uniform vec4 tint;out vec4 o;void main(){if(tint.a>0.){o=tint;return;}vec2 px=vUv*ts;vec2 s=floor(px+.5);px=s+clamp((px-s)/fwidth(px),-.5,.5);o=vec4(texture(t,px/ts).rgb,1.);}';
+function xrFail(){vrBtn.textContent='Headset mode could not start';setTimeout(()=>{vrBtn.textContent='Play in headset (H)'},4000)}
+async function enterXR(){if(xr||!xrMode)return;initAudio();let session;
+  try{session=await navigator.xr.requestSession(xrMode)}catch(e){xrFail();return}
+  try{const glc=document.createElement('canvas'),gl=glc.getContext('webgl2',{xrCompatible:true,alpha:true,antialias:true});if(!gl)throw new Error('WebGL2 unavailable');
+    try{if(gl.makeXRCompatible)await gl.makeXRCompatible()}catch(e){}   // already requested through xrCompatible above
+    const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+    const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(prog,0,'p');gl.bindAttribLocation(prog,1,'uv');gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+    const buf=gl.createBuffer(),tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+    for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+    session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
+    const ref=await session.requestReferenceSpace('local');
+    xr={session,ref,gl,glc,prog,buf,tex,placed:false,scr:null,ar:xrMode==='immersive-ar',u:{P:gl.getUniformLocation(prog,'P'),V:gl.getUniformLocation(prog,'V'),ts:gl.getUniformLocation(prog,'ts'),tint:gl.getUniformLocation(prog,'tint')}};
+    if(ref.addEventListener)ref.addEventListener('reset',()=>{if(xr)xr.placed=false});   // holding the headset's recenter button moves the screen back in front
+    session.addEventListener('end',()=>{xr=null;input.gaze=null;for(const c in padK){padK[c]=0;K[c]=false}if(mode==='play'){mode='pause';save()}});
+    session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible'&&mode==='play'){mode='pause';save()}});
+    session.requestAnimationFrame(xrFrame)}
+  catch(e){console.error(e);xr=null;try{session.end()}catch(_){}xrFail()}}
+// put the screen straight ahead of where the head is facing now (m = head pose matrix)
+function placeScreen(m){const gl=xr.gl;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz);if(l<.01){fx=0;fz=-1}else{fx/=l;fz/=l}
+  const rx=-fz,rz=fx,cx=m[12]+fx*XR_D,cy=m[13]-.08,cz=m[14]+fz*XR_D,v=[];xr.scr={cx,cy,cz,fx,fz,rx,rz};
+  const quad=(hw,hh,push)=>{for(const[a,b,u,w]of[[-1,1,0,0],[1,1,1,0],[-1,-1,0,1],[1,-1,1,1]])v.push(cx+rx*a*hw+fx*push,cy+b*hh,cz+rz*a*hw+fz*push,u,w)};
+  quad(XR_W/2+.05,XR_H/2+.05,.01);quad(XR_W/2,XR_H/2,0);gl.bindBuffer(gl.ARRAY_BUFFER,xr.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);xr.placed=true}
+// where the head's forward ray meets the screen, in game pixels
+function updateGaze(m){const s=xr.scr,dx=-m[8],dy=-m[9],dz=-m[10],den=dx*s.fx+dz*s.fz;if(den<.05)return;
+  const t=((s.cx-m[12])*s.fx+(s.cz-m[14])*s.fz)/den,hx=m[12]+dx*t-s.cx,hy=m[13]+dy*t-s.cy,hz=m[14]+dz*t-s.cz;
+  const u=(hx*s.rx+hz*s.rz)/(XR_W/2)*GAZE_GAIN,v=hy/(XR_H/2)*GAZE_GAIN;input.gaze={x:clamp((u*.5+.5)*W,2,W-3),y:clamp((.5-v*.5)*H,2,H-3)}}
+function xrFrame(ts,frame){if(!xr)return;const{session,gl}=xr;session.requestAnimationFrame(xrFrame);
+  const pose=frame.getViewerPose(xr.ref);if(pose){const m=pose.transform.matrix;if(!xr.placed)placeScreen(m);updateGaze(m)}
+  tick(ts);if(!xr)return;
+  const layer=session.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+  if(xr.ar)gl.clearColor(0,0,0,0);else gl.clearColor(.015,.02,.035,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!pose||!xr.placed)return;
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(xr.prog);gl.bindBuffer(gl.ARRAY_BUFFER,xr.buf);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,xr.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.uniform2f(xr.u.ts,W,H);
+  for(const view of pose.views){const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.uniformMatrix4fv(xr.u.P,false,view.projectionMatrix);gl.uniformMatrix4fv(xr.u.V,false,view.transform.inverse.matrix);
+    gl.uniform4f(xr.u.tint,.03,.05,.04,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.uniform4f(xr.u.tint,0,0,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,4,4)}}
+vrBtn.addEventListener('click',()=>{enterXR();vrBtn.blur()});
+if(navigator.xr&&navigator.xr.isSessionSupported)(async()=>{for(const m of['immersive-ar','immersive-vr']){try{if(await navigator.xr.isSessionSupported(m)){xrMode=m;break}}catch(e){}}})();
+
 let last=0;
-function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;pollPads();
   if(mode==='play')update(dt);else{frameT+=dt;for(const k in KJ)delete KJ[k]}
-  render();requestAnimationFrame(loop)}
+  render()}
+function loop(ts){if(!xr)tick(ts);requestAnimationFrame(loop)}
 function boot(d){let sv=d&&d.save;if(!sv){try{sv=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}}
   try{const l=JSON.parse(localStorage.getItem(LOOK_KEY));if(l&&l.name!=null&&SKINS[l.skin]&&HEADS[l.head]&&FACES[l.face]&&TOPS[l.top]&&PANTS[l.pants]&&PRESETS[l.preset]){look=l;SETS.player=makeSet(lookPal(look),false)}}catch(e){}
   savedGame=sv&&sv.v===1?sv:null;world=genWorld(savedGame?savedGame.seed:(Math.random()*2**31)|0);
@@ -699,7 +785,7 @@ const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>S&&(mode==='play'||mode==='pause'||mode==='sheet')?{save:serialize()}:{});
 if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
 // small hook for automated checks
-window.__hc={get look(){return look},get S(){return S},get world(){return world},get mode(){return mode},give:(k,n)=>give(k,n||1,S.p.x,S.p.y-10),spawnZombie:(x,y)=>spawnZombie(x,y)};
+window.__hc={get xr(){return xr},input,get look(){return look},get S(){return S},get world(){return world},get mode(){return mode},give:(k,n)=>give(k,n||1,S.p.x,S.p.y-10),spawnZombie:(x,y)=>spawnZombie(x,y)};
 })();
 </script>
 </body>
