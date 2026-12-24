@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hollow County</title>
-<meta name="claude:search" content="Hollow County is a top-down 8-bit zombie survival game played in the browser with a keyboard or gamepad, or in a VR headset where you aim by turning your head. You start with nothing, sneak and scavenge a pixel-art open world for food, water, medical supplies, gear and guns, and fight the undead through a day and night cycle. Skills grow from what you do. A retro tactical survival shooter prototype with permadeath, an old-school zombie apocalypse sandbox.">
+<meta name="claude:search" content="Hollow County is a top-down 8-bit zombie survival game played in the browser with a keyboard or gamepad, or in a VR headset, where it becomes first person and you can look around in a full circle. You start with nothing, sneak and scavenge a pixel-art open world for food, water, medical supplies, gear and guns, and fight the undead through a day and night cycle. Skills grow from what you do. A retro tactical survival shooter prototype with permadeath, an old-school zombie apocalypse sandbox.">
 <style>
 :root{
   /* layout: one pixel-art canvas, integer-scaled and centered on a dark field */
@@ -212,7 +212,7 @@ const sfx={
 let world=null;
 function genWorld(seed){
   const rnd=mulberry32(seed^0x9e3779b9),g=new Uint8Array(MAP*MAP),o=new Uint8Array(MAP*MAP),occ=new Uint8Array(MAP*MAP);
-  const lockerType=new Map(),sites=[],labels=[],I=(x,y)=>y*MAP+x,int=n=>Math.floor(rnd()*n);
+  const lockerType=new Map(),sites=[],labels=[],roof=new Uint8Array(MAP*MAP),I=(x,y)=>y*MAP+x,int=n=>Math.floor(rnd()*n);
   const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,69069)+seed|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
   const vn=(x,y,s)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
   const fbm=(x,y,s)=>vn(x,y,s)*.65+vn(x*2.1,y*2.1,s+7)*.35;
@@ -237,7 +237,7 @@ function genWorld(seed){
   function stamp(bx,by,w,h,type,side){
     if(side==null){const d=[roadDist(bx+(w>>1),by,0,-1),roadDist(bx+w-1,by+(h>>1),1,0),roadDist(bx+(w>>1),by+h-1,0,1),roadDist(bx,by+(h>>1),-1,0)];const m=Math.min(...d);side=m===99?int(4):d.indexOf(m)}
     for(let y=by-1;y<=by+h;y++)for(let x=bx-1;x<=bx+w;x++){const i=I(x,y);if(o[i]===O.TREE||o[i]===O.BUSH||o[i]===O.ROCK)o[i]=0;if(!occ[i])occ[i]=3;if(g[i]===G.WATER||g[i]===G.SAND)g[i]=G.GRASS}
-    for(let y=by;y<by+h;y++)for(let x=bx;x<bx+w;x++){const i=I(x,y);g[i]=FLOOR[type];occ[i]=2;o[i]=(x===bx||y===by||x===bx+w-1||y===by+h-1)?O.WALL:0}
+    for(let y=by;y<by+h;y++)for(let x=bx;x<bx+w;x++){const i=I(x,y);g[i]=FLOOR[type];occ[i]=2;roof[i]=1;o[i]=(x===bx||y===by||x===bx+w-1||y===by+h-1)?O.WALL:0}
     let dx,dy,ix,iy,ux=0,uy=0;
     if(side===0){dx=bx+1+int(w-2);dy=by;ix=dx;iy=dy+1;uy=-1}else if(side===2){dx=bx+1+int(w-2);dy=by+h-1;ix=dx;iy=dy-1;uy=1}
     else if(side===1){dx=bx+w-1;dy=by+1+int(h-2);ix=dx-1;iy=dy;ux=1}else{dx=bx;dy=by+1+int(h-2);ix=dx+1;iy=dy;ux=-1}
@@ -283,13 +283,13 @@ function genWorld(seed){
   const cars=(row,x0,x1,p)=>{for(let x=x0;x<x1;x++){if(rnd()>p)continue;const y=row+int(2),a=I(x,y),b=a+1;if(!isRoad(a)||!isRoad(b)||o[a]||o[b]||(x>=76&&x<=82))continue;o[a]=O.CAR_L;o[b]=O.CAR_R;x+=3}};
   cars(79,14,150,.05);cars(65,54,105,.07);cars(93,54,105,.07);
   for(const x of[12,20]){const a=I(x,79);if(!o[a]&&!o[a+1]){o[a]=O.CAR_L;o[a+1]=O.CAR_R}}
-  return{seed,g,o,lockerType,sites,labels,spawn:{x:6*16+8,y:80*16+8},looted:new Set(),doors:new Map(),doorHp:new Map(),mini:null}}
+  return{seed,g,o,roof,lockerType,sites,labels,spawn:{x:6*16+8,y:80*16+8},looted:new Set(),doors:new Map(),doorHp:new Map(),mini:null}}
 function buildMini(){const[c,x]=mk(MAP,MAP),im=x.createImageData(MAP,MAP),d=im.data;
   const GC=[[58,125,50],[58,125,50],[70,140,60],[128,96,60],[72,72,82],[72,72,82],[72,72,82],[154,154,160],[160,112,63],[200,200,184],[110,110,120],[42,93,176],[217,197,140],[120,150,60]];
   const OC={1:[226,226,236],2:[226,226,236],3:[170,110,50],4:[170,110,50],5:[120,80,40],6:[26,74,28],8:[120,120,128],21:[150,60,60],22:[150,60,60],24:[184,160,112]};
   for(let i=0;i<MAP*MAP;i++){const c=OC[world.o[i]]||GC[world.g[i]];d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255}
   x.putImageData(im,0,0);world.mini=c;world.minix=x}
-function setObj(i,ob){world.o[i]=ob;if(world.minix){const m={[O.DOOR_BROKEN]:'#785028'}[ob];if(m)R(world.minix,i%MAP,(i/MAP)|0,1,1,m)}}
+function setObj(i,ob){world.o[i]=ob;meshDirty=true;if(world.minix){const m={[O.DOOR_BROKEN]:'#785028'}[ob];if(m)R(world.minix,i%MAP,(i/MAP)|0,1,1,m)}}
 
 // ---------------------------------------------------------------- game data
 const MELEE=[{name:'FISTS',dmg:12,rate:.42,range:16},{name:'KNIFE',dmg:38,rate:.36,range:19},{name:'FIRE AXE',dmg:85,rate:.62,range:23}];
@@ -340,7 +340,7 @@ function startGame(sv){
     if(!boxFree(p.x,p.y,3.5)){p.x=world.spawn.x;p.y=world.spawn.y}}
   else{p.look={...look};const pk=PRESETS[look.preset]||PRESETS[0];p.skills[pk.perk].lv=1}
   if(!p.look)p.look=defaultLook();SETS.player=makeSet(lookPal(p.look),false);
-  buildMini();S.day=dayNum();applyStats();refreshTitle(true);
+  meshDirty=true;buildMini();S.day=dayNum();applyStats();refreshTitle(true);
   cam.fx=cam.x=clamp(p.x-W/2,0,MAP*16-W);cam.fy=cam.y=clamp(p.y-H/2,0,MAP*16-H);
   computeFlow();for(let k=0;k<30;k++)trySpawn();
   if(!sv){msg('YOU WAKE ON THE COUNTY ROAD WITH NOTHING.','#f0c040');msg('SEARCH CARS AND BUILDINGS. STAY QUIET.','#a8e6a0')}
@@ -515,6 +515,8 @@ function updPlayer(dt){const p=S.p;
   const tap=KJ.Space,fire=K.Space||tap;
   if(fire){if(w.melee){if(p.kcd<=0)melee()}else if(p.reload<=0&&p.cd<=0&&(w.auto||tap)){if((p.mags[w.id]|0)>0)shoot(w);else if(p.ammo[w.ammo]>0)startReload();else if(tap){sfx.empty();float('NO AMMO',p.x,p.y-16,'#e04040')}}}
   if(KJ.KeyB&&p.kcd<=0)melee();if(KJ.KeyG)cycle(1);if(KJ.PrevWeapon)cycle(-1);
+  if(KJ.Heal){if(p.items.medkit>0&&(p.hp<45||p.items.bandage<=0))useItem('medkit');else useItem('bandage')}
+  if(KJ.Consume){const k=p.thirst<=p.hunger?'water':'food',o=k==='water'?'food':'water';useItem(p.items[k]>0||p.items[o]<=0?k:o)}
   if(KJ.KeyQ)useItem('bandage');if(KJ.KeyV)useItem('medkit');if(KJ.KeyX)useItem('food');if(KJ.KeyZ)useItem('water');
   if(KJ.KeyF){if(p.light){p.lightOn=!p.lightOn;sfx.empty()}else float('NO FLASHLIGHT',p.x,p.y-16,'#e04040')}
   // interaction
@@ -616,7 +618,7 @@ function drawHUD(){const p=S.p,h=hourNow(),hh=Math.floor(h),mm=Math.floor((h-hh)
   if(p.light)textS(p.lightOn?'LIGHT ON':'LIGHT OFF',W-4,H-43,p.lightOn?AM:DIM,1,2);
   // messages
   let ly=5;for(const m of S.log){ctx.globalAlpha=clamp(m.t,0,1);textS(m.s,W/2,ly,m.col,1,1);ly+=8}ctx.globalAlpha=1;
-  if(S.hintT>0&&S.log.length<3){const a=clamp(S.hintT/3,0,1);ctx.globalAlpha=a;textS('WASD OR ARROWS MOVE  SPACE ATTACK  SHIFT SPRINT  C CROUCH  E SEARCH  TAB MAP',W/2,H-52,DIM,1,1);ctx.globalAlpha=1}}
+  if(S.hintT>0&&S.log.length<3&&!input.pad){const a=clamp(S.hintT/3,0,1);ctx.globalAlpha=a;textS('WASD OR ARROWS MOVE  SPACE ATTACK  SHIFT SPRINT  C CROUCH  E SEARCH  TAB MAP',W/2,H-52,DIM,1,1);ctx.globalAlpha=1}}
 function drawReticle(){const p=S.p,w=WEAPONS[p.cur],z=p.lock,col=p.reload>0?AM:'#f4f4f4';
   if(input.gaze){const x=Math.round(input.gaze.x),y=Math.round(input.gaze.y);for(const[a,b,c,e]of[[x-5,y,3,1],[x+3,y,3,1],[x,y-5,1,3],[x,y+3,1,3]]){R(ctx,a-1,b-1,c+2,e+2,'rgba(5,6,10,.6)');R(ctx,a,b,c,e,col)}}
   if(z&&S.zs.includes(z)){const x=Math.round(z.x-cam.x),y=Math.round(z.y-cam.y)-3,r=Math.round(8*z.sc);ctx.fillStyle=w.melee?'#f4f4f4':RD;
@@ -633,12 +635,13 @@ function drawSheet(){const p=S.p;R(ctx,0,0,W,H,'rgba(0,0,0,.6)');panel(6,6,208,H
   text('COUNTY MAP',228,13,PH,2);const ox0=227,oy0=30;ctx.drawImage(world.mini,ox0,oy0);
   for(const l of world.labels)textS(l.s,ox0+l.x,oy0+l.y-5,'#f4f4f4',1,1);
   if(Math.floor(frameT*4)%2){R(ctx,ox0+Math.floor(p.x/16)-2,oy0+Math.floor(p.y/16)-2,4,4,'#05060a');R(ctx,ox0+Math.floor(p.x/16)-1,oy0+Math.floor(p.y/16)-1,2,2,'#ffffff')}
-  text('TAB TO CLOSE',307,H-17,DIM,1,1)}
+  text(input.pad==='xr'?'LEFT STICK CLICK TO CLOSE':'TAB TO CLOSE',307,H-17,DIM,1,1);if(xr)text('X: SWITCH TO '+(xr.fp?'TOP-DOWN SCREEN':'FIRST PERSON'),110,H-17,AM,1,1)}
 const CONTROLS=[['WASD / ARROWS','MOVE AND FACE'],['SPACE','ATTACK / FIRE'],['HOLD SPACE','KEEP FACING AS YOU MOVE'],['B','QUICK MELEE'],['SHIFT','SPRINT'],['C','CROUCH / SNEAK'],['E','SEARCH, DOORS'],['R','RELOAD'],['1-6 / G','WEAPONS'],['Q V X Z','BANDAGE MEDKIT EAT DRINK'],['F','FLASHLIGHT'],['TAB','MAP AND SKILLS'],['P','PAUSE'],['M','SOUND']];
 const CONTROLS_XR=[['TURN YOUR HEAD','LOOK AND AIM'],['LEFT STICK','MOVE'],['RIGHT TRIGGER','ATTACK / FIRE'],['LEFT TRIGGER','SPRINT'],['LEFT GRIP','CROUCH / SNEAK'],['RIGHT GRIP','RELOAD'],['A','SEARCH, DOORS'],['B','QUICK MELEE'],['X / Y','BANDAGE / MEDKIT'],['R STICK SIDE','SWITCH WEAPON'],['R STICK UP/DN','EAT / DRINK'],['R STICK CLICK','FLASHLIGHT'],['L STICK CLICK','MAP AND SKILLS']];
 const CONTROLS_PAD=[['LEFT STICK','MOVE'],['RIGHT STICK','AIM'],['RT','ATTACK / FIRE'],['LT','SPRINT'],['LB','CROUCH / SNEAK'],['RB','QUICK MELEE'],['A','SEARCH, DOORS'],['B','RELOAD'],['X','BANDAGE'],['Y','NEXT WEAPON'],['D-PAD UP/DOWN','EAT / DRINK'],['D-PAD LEFT','MEDKIT'],['D-PAD RIGHT','FLASHLIGHT'],['BACK','MAP AND SKILLS'],['START','PAUSE']];
+const CONTROLS_FP=[['LOOK AROUND','TURN YOUR HEAD, FULL CIRCLE'],['LEFT STICK','MOVE WHERE YOU LOOK'],['R STICK SIDE','SNAP TURN'],['R STICK UP/DN','SWITCH WEAPON'],['RIGHT HAND','POINT TO AIM'],['RIGHT TRIGGER','ATTACK / FIRE'],['LEFT TRIGGER','SPRINT'],['LEFT GRIP','CROUCH / SNEAK'],['RIGHT GRIP','RELOAD'],['A','SEARCH, DOORS'],['B','QUICK MELEE'],['X','BANDAGE OR MEDKIT'],['Y','EAT OR DRINK'],['R STICK CLICK','FLASHLIGHT'],['L STICK CLICK','MAP AND SKILLS']];
 const okKey=()=>input.pad?'A':'ENTER';
-function drawControls(x,y){for(const[k,d]of input.pad==='xr'?CONTROLS_XR:input.pad==='std'?CONTROLS_PAD:CONTROLS){text(k,x,y,AM);text(d,x+60,y,'#d8d8d8');y+=7}}
+function drawControls(x,y){for(const[k,d]of input.pad==='xr'?(xr&&!xr.fp?CONTROLS_XR:CONTROLS_FP):input.pad==='std'?CONTROLS_PAD:CONTROLS){text(k,x,y,AM);text(d,x+60,y,'#d8d8d8');y+=7}}
 function drawTitle(){const t=frameT,cx=Math.round(960+Math.cos(t*.05)*420),cy=Math.round(1100+Math.sin(t*.07)*300);drawGround(cx,cy);drawObjects(cx,cy);R(ctx,0,0,W,H,'rgba(4,6,18,.74)');
   textS('HOLLOW COUNTY',W/2,26,'#e8e8e8',4,1);R(ctx,W/2-104,50,208,1,RD);textS('YOU HAVE NOTHING. THE COUNTY HAS EVERYTHING. TAKE IT QUIETLY.',W/2,56,PH,1,1);
   panel(40,70,196,118);drawControls(50,78);
@@ -675,11 +678,21 @@ function drawDead(){S.deadT+=1/60;R(ctx,0,0,W,H,'rgba(60,0,0,'+Math.min(.72,S.de
   textS('YOU DIED',W/2,50,'#f4f4f4',5,1);textS(S.cause||'THE DEAD GOT YOU',W/2,84,RD,1,1);
   textS('SURVIVED '+(S.day-1)+' DAYS, '+mins+' MINUTES',W/2,100,'#e8e8e8',1,1);textS('KILLS '+S.kills,W/2,110,'#e8e8e8',1,1);textS(p.look.name+', THE '+p.title,W/2,120,AM,1,1);
   if(S.deadT>1.6&&Math.floor(frameT*2)%2)textS('PRESS '+okKey()+' TO START AGAIN',W/2,150,'#f4f4f4',2,1)}
+// first person: the canvas holds only the HUD, which floats in front of your face
+function drawFpHud(){const p=S.p;let y=128;for(const f of S.floats.slice(-4)){textS(f.s,W/2,y,f.col,1,1);y-=9}
+  if(S.target&&!S.search)textS('[A] '+S.target.label,W/2,150,'#f4f4f4',1,1);
+  if(S.search){R(ctx,W/2-21,139,42,5,'#05060a');R(ctx,W/2-20,140,Math.round(40*S.search.t/S.search.dur),3,AM)}
+  else if(p.reload>0){R(ctx,W/2-21,139,42,5,'#05060a');R(ctx,W/2-20,140,Math.round(40*(1-p.reload/p.reloadDur)),3,PH)}
+  // warn about the dead you cannot see: anything hunting you from behind
+  let l=false,r=false;for(const z of S.zs){if(z.aware<=0)continue;const dx=z.x-p.x,dy=z.y-p.y;if(dx*dx+dy*dy>110*110)continue;let da=Math.atan2(dy,dx)-xr.hAng;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>1.1){if(da>0)r=true;else l=true}}
+  if(Math.floor(frameT*4)%2){if(l)textS('< BEHIND YOU',70,108,RD);if(r)textS('BEHIND YOU >',W-70,108,RD,1,2)}
+  if(p.hurtT>0){ctx.fillStyle='rgba(200,20,20,'+Math.min(.4,p.hurtT)+')';ctx.fillRect(0,0,W,H)}}
 function render(){const showVr=!!xrMode&&!xr&&(mode==='title'||mode==='pause');if(vrBtn.hidden===showVr)vrBtn.hidden=!showVr;
   if(mode==='title'){drawTitle();return}if(mode==='create'){drawCreate();return}
+  if(xr&&xr.fp&&mode==='play'){ctx.clearRect(0,0,W,H);drawHUD();drawFpHud();return}
   drawScene();drawHUD();
   if(mode==='sheet')drawSheet();
-  else if(mode==='pause'){R(ctx,0,0,W,H,'rgba(0,0,0,.6)');textS('PAUSED',W/2,24,'#f4f4f4',4,1);panel(102,56,196,118);drawControls(112,64);textS(input.pad?'PRESS A TO RESUME':'PRESS P OR ENTER TO RESUME',W/2,184,PH,1,1)}
+  else if(mode==='pause'){R(ctx,0,0,W,H,'rgba(0,0,0,.6)');textS('PAUSED',W/2,24,'#f4f4f4',4,1);panel(102,56,196,118);drawControls(112,64);if(xr)textS('X: SWITCH TO '+(xr.fp?'TOP-DOWN SCREEN':'FIRST PERSON'),W/2,196,AM,1,1);textS(input.pad?'PRESS A TO RESUME':'PRESS P OR ENTER TO RESUME',W/2,184,PH,1,1)}
   else if(mode==='dead')drawDead();
   if(mode==='play')drawReticle()}
 
@@ -695,6 +708,7 @@ function keyDown(code,key,repeat){initAudio();if(code==='KeyH'&&xrMode&&!xr&&!(m
   else if(mode==='dead'&&code==='Enter'&&S.deadT>1.6){savedGame=null;look={...S.p.look};mode='create'}
   else if(mode==='play'&&(code==='KeyP'||code==='Escape')){mode='pause';save()}
   else if(mode==='pause'&&(code==='KeyP'||code==='Escape'||code==='Enter')){mode='play';delete KJ[code]}
+  else if((mode==='pause'||mode==='sheet')&&xr&&code==='KeyQ'){xr.fp=!xr.fp}
   else if(mode==='play'&&code==='Tab'){mode='sheet'}
   else if(mode==='sheet'&&(code==='Tab'||code==='Escape')){mode='play';delete KJ[code]}}
 addEventListener('keyup',e=>{K[e.code]=false});
@@ -706,13 +720,21 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 // Controller buttons are turned into the same key codes the keyboard uses, so the game has one set of controls.
 function pollPads(){const want={},menu=mode!=='play';let mx=0,my=0,aim=null,kind=null;
   const nav=(x,y)=>{if(!menu)return;if(x<-.6)want.ArrowLeft=1;if(x>.6)want.ArrowRight=1;if(y<-.6)want.ArrowUp=1;if(y>.6)want.ArrowDown=1};
-  if(xr)for(const src of xr.session.inputSources){const g=src.gamepad;if(!g)continue;kind='xr';const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[2]||0,ay=g.axes[3]||0;
-    if(src.handedness==='left'){if(Math.hypot(ax,ay)>.2){mx+=ax;my+=ay}nav(ax,ay);if(b(0))want.ShiftLeft=1;if(b(1))want.KeyC=1;if(b(3))want.Tab=1;if(b(4))want.KeyQ=1;if(b(5))want.KeyV=1}
-    else{if(b(0))want[menu?'Enter':'Space']=1;if(b(1))want.KeyR=1;if(b(4))want[menu?'Enter':'KeyE']=1;if(b(5))want[menu?'Escape':'KeyB']=1;if(b(3))want.KeyF=1;
-      if(menu)nav(ax,ay);else{if(ax>.7)want.KeyG=1;if(ax<-.7)want.PrevWeapon=1;if(ay<-.7)want.KeyX=1;if(ay>.7)want.KeyZ=1}}}
+  const fp=!!xr&&xr.fp&&!menu&&xr.fpInit;
+  const rel=(ax,ay)=>{const c=Math.cos(xr.hAng),s=Math.sin(xr.hAng);mx+=-c*ay-s*ax;my+=-s*ay+c*ax};   // first person: forward is where you are looking
+  const snap=ax=>{if(Math.abs(ax)<.3)xr.snapArm=true;else if(xr.snapArm&&Math.abs(ax)>.7){xr.snapArm=false;xr.yaw+=ax>0?-Math.PI/6:Math.PI/6}};
+  if(xr){
+    for(const src of xr.session.inputSources){const g=src.gamepad;if(!g)continue;kind='xr';const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[2]||0,ay=g.axes[3]||0;
+      if(src.handedness==='left'){if(Math.hypot(ax,ay)>.2){if(fp)rel(ax,ay);else{mx+=ax;my+=ay}}
+        nav(ax,ay);if(b(0))want.ShiftLeft=1;if(b(1))want.KeyC=1;if(b(3))want.Tab=1;if(b(4))want[fp?'Heal':'KeyQ']=1;if(b(5))want[fp?'Consume':'KeyV']=1}
+      else{if(b(0))want[menu?'Enter':'Space']=1;if(b(1))want.KeyR=1;if(b(4))want[menu?'Enter':'KeyE']=1;if(b(5))want[menu?'Escape':'KeyB']=1;if(b(3))want.KeyF=1;
+        if(menu)nav(ax,ay);
+        else if(fp){snap(ax);if(ay<-.7)want.KeyG=1;if(ay>.7)want.PrevWeapon=1}
+        else{if(ax>.7)want.KeyG=1;if(ax<-.7)want.PrevWeapon=1;if(ay<-.7)want.KeyX=1;if(ay>.7)want.KeyZ=1}}}
+    if(fp)aim=xr.aim}
   let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}
   for(const g of pads){if(!g||!g.connected||g.mapping!=='standard')continue;kind=kind||'std';const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),a=g.axes;
-    if(Math.hypot(a[0],a[1])>.2){mx+=a[0];my+=a[1]}nav(a[0],a[1]);if(Math.hypot(a[2]||0,a[3]||0)>.35)aim=Math.atan2(a[3],a[2]);
+    if(Math.hypot(a[0],a[1])>.2){if(fp)rel(a[0],a[1]);else{mx+=a[0];my+=a[1]}}nav(a[0],a[1]);if(fp)snap(a[2]||0);else if(Math.hypot(a[2]||0,a[3]||0)>.35)aim=Math.atan2(a[3],a[2]);
     if(menu){if(b(12))want.ArrowUp=1;if(b(13))want.ArrowDown=1;if(b(14))want.ArrowLeft=1;if(b(15))want.ArrowRight=1;if(b(0))want.Enter=1;if(b(1))want.Escape=1}
     else{if(b(0))want.KeyE=1;if(b(1))want.KeyR=1;if(b(12))want.KeyX=1;if(b(13))want.KeyZ=1;if(b(14))want.KeyV=1;if(b(15))want.KeyF=1}
     if(b(7))want[menu?'Enter':'Space']=1;if(b(6))want.ShiftLeft=1;if(b(4))want.KeyC=1;if(b(5))want.KeyB=1;if(b(2))want.KeyQ=1;if(b(3))want.KeyG=1;if(b(8))want.Tab=1;if(b(9))want.KeyP=1}
@@ -723,52 +745,171 @@ function rumble(str,ms){try{if(xr)for(const src of xr.session.inputSources){cons
   const pads=navigator.getGamepads?navigator.getGamepads():[];for(const g of pads)if(g&&g.vibrationActuator&&g.vibrationActuator.playEffect)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:str,weakMagnitude:str*.6}).catch(()=>{})}catch(e){}}
 
 // ---------------------------------------------------------------- headset mode (WebXR)
-// The game is drawn on a large screen floating in front of the player. The headset's head pose is read
-// every frame: the point on that screen the player is looking at becomes the aim point (input.gaze).
-const XR_W=3,XR_H=XR_W*H/W,XR_D=2.3,GAZE_GAIN=1.35;let xr=null,xrMode=null;
+// In the headset the game is first person: the same simulation, drawn as a 3D world you stand inside and can
+// look around in a full circle. Menus, the map and the optional top-down view are shown on a large screen
+// floating in front of you; in that view the point you look at becomes the aim point (input.gaze).
+const XR_W=3,XR_H=XR_W*H/W,XR_D=2.3,GAZE_GAIN=1.35,TSZ=1.25,PX=TSZ/16,RB=30;let xr=null,xrMode=null,meshDirty=true;
 const vrBtn=document.getElementById('vr');
 const VS='#version 300 es\nin vec3 p;in vec2 uv;uniform mat4 P,V;out vec2 vUv;void main(){vUv=uv;gl_Position=P*V*vec4(p,1.);}';
 // keeps the pixel art crisp without shimmer as the head moves
-const FS='#version 300 es\nprecision highp float;in vec2 vUv;uniform sampler2D t;uniform vec2 ts;uniform vec4 tint;out vec4 o;void main(){if(tint.a>0.){o=tint;return;}vec2 px=vUv*ts;vec2 s=floor(px+.5);px=s+clamp((px-s)/fwidth(px),-.5,.5);o=vec4(texture(t,px/ts).rgb,1.);}';
+const FS='#version 300 es\nprecision highp float;in vec2 vUv;uniform sampler2D t;uniform vec2 ts;uniform vec4 tint;out vec4 o;void main(){if(tint.a>0.){o=tint;return;}vec2 px=vUv*ts;vec2 s=floor(px+.5);px=s+clamp((px-s)/fwidth(px),-.5,.5);o=texture(t,px/ts);}';
+// 3D world: every surface is a 16x16 pixel-art layer; light is stepped for an 8-bit look, with fog and a flashlight cone
+const VS3='#version 300 es\nlayout(location=0)in vec3 p;layout(location=1)in vec2 uv;layout(location=2)in float L;layout(location=3)in float S;uniform mat4 P,V;out vec2 vUv;out float vL;out float vS;out vec3 vW;void main(){vUv=uv;vL=L;vS=S;vW=p;gl_Position=P*V*vec4(p,1.);}';
+const FS3='#version 300 es\nprecision highp float;precision highp sampler2DArray;in vec2 vUv;in float vL;in float vS;in vec3 vW;uniform sampler2DArray T;uniform vec3 fogCol,cam;uniform vec2 fog,ldir;uniform float amb,spot,flash,unlit;out vec4 o;'+
+  'void main(){vec4 c=texture(T,vec3(vUv,floor(vL+.5)));if(c.a<.4)discard;vec3 col;if(vS>2.5)col=c.rgb;else if(vS>1.5)col=vec3(1.);else{col=c.rgb*vS;if(unlit>.5)col*=amb;else{vec2 d=vW.xz-cam.xz;float dist=length(d);'+
+  'float sp=spot*smoothstep(.80,.93,dot(d/max(dist,.001),ldir))*clamp(1.-dist/22.,0.,1.);float near=clamp(1.-dist/5.,0.,1.)*.45;float li=clamp(amb+max(sp,near)+flash,0.,1.);li=floor(li*6.+.5)/6.;'+
+  'col=mix(col*li,fogCol,smoothstep(fog.x,fog.y,dist));}}o=vec4(col,1.);}';
+const m4mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+const m4ry=t=>{const c=Math.cos(t),s=Math.sin(t);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])};
+const m4tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);
+// texture layers for the 3D view, built from the same pixel art the top-down view uses
+const SOLIDS=['#4b4b5c','#8a5a2c','#4f6b58','#d6e2ee','#1a1208','#a83232','#b8a070','#8a3a3a','#16161e','#dcdce4','#f0b88a','#fff8c0','#a01818','#c02020','#f0e080','#d8b040','#c03030','#e02020','#6b4423','#ececec','#5a3a1c'];
+let L3=null;
+function layers3d(){if(L3)return L3;const cs=[],idx={},add=(name,draw)=>{const[c,x]=mk(16,16);draw(x);idx[name]=cs.length;cs.push(c)};
+  for(let i=0;i<14;i++)add('g'+i,x=>x.drawImage(gAtlas,i*16,0,16,16,0,0,16,16));
+  for(let i=1;i<26;i++)add('o'+i,x=>x.drawImage(oAtlas,i*16,0,16,16,0,0,16,16));
+  add('brick',x=>{R(x,0,0,16,16,'#9c4630');for(let y=3;y<16;y+=4){R(x,0,y,16,1,'#6a2c1e');for(let k=(y>>2)%2?2:6;k<16;k+=8)R(x,k,y-3,1,3,'#6a2c1e')}});
+  add('win',x=>{x.drawImage(cs[idx.brick],0,0);R(x,2,3,12,10,'#2a2a36');R(x,3,4,10,8,'#86cdea');R(x,4,5,3,2,'#dff6ff');R(x,7,4,1,8,'#2a2a36');R(x,3,8,10,1,'#2a2a36')});
+  for(const col of SOLIDS)add('c'+col,x=>R(x,0,0,16,16,col));
+  for(const k of['w0','w1','w2','runner','brute']){for(let d=0;d<4;d++)for(let f=0;f<3;f++)add('z'+k+d+f,x=>x.drawImage(SETS[k].f[d][f],2,1));add('k'+k,x=>x.drawImage(SETS[k].corpse,1,2))}
+  for(const k in PICK)add('p'+k,x=>x.drawImage(PICK[k],4,4));
+  BLOOD.forEach((b,i)=>add('b'+i,x=>x.drawImage(b,3,4)));
+  return L3={cs,idx}}
 function xrFail(){vrBtn.textContent='Headset mode could not start';setTimeout(()=>{vrBtn.textContent='Play in headset (H)'},4000)}
 async function enterXR(){if(xr||!xrMode)return;initAudio();let session;
-  try{session=await navigator.xr.requestSession(xrMode)}catch(e){xrFail();return}
+  try{session=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']})}catch(e){xrFail();return}
   try{const glc=document.createElement('canvas'),gl=glc.getContext('webgl2',{xrCompatible:true,alpha:true,antialias:true});if(!gl)throw new Error('WebGL2 unavailable');
     try{if(gl.makeXRCompatible)await gl.makeXRCompatible()}catch(e){}   // already requested through xrCompatible above
     const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
-    const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(prog,0,'p');gl.bindAttribLocation(prog,1,'uv');gl.linkProgram(prog);
-    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
-    const buf=gl.createBuffer(),tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+    const link=(vs,fs,pre)=>{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));if(pre)pre(pr);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));return pr};
+    const uni=(pr,names)=>{const u={};for(const n of names)u[n]=gl.getUniformLocation(pr,n);return u};
+    const prog=link(VS,FS,pr=>{gl.bindAttribLocation(pr,0,'p');gl.bindAttribLocation(pr,1,'uv')}),prog3=link(VS3,FS3);
+    const vao=(buf,sizes)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,buf);const stride=sizes.reduce((a,b)=>a+b,0)*4;let off=0;sizes.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,off);off+=n*4});gl.bindVertexArray(null);return v};
+    const sbuf=gl.createBuffer(),hbuf=gl.createBuffer(),mbuf=gl.createBuffer(),dbuf=gl.createBuffer(),lbuf=gl.createBuffer();
+    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+    const ly=layers3d(),arr=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,arr);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA,16,16,ly.cs.length,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    ly.cs.forEach((c,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,16,16,1,gl.RGBA,gl.UNSIGNED_BYTE,c));gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
-    const ref=await session.requestReferenceSpace('local');
-    xr={session,ref,gl,glc,prog,buf,tex,placed:false,scr:null,ar:xrMode==='immersive-ar',u:{P:gl.getUniformLocation(prog,'P'),V:gl.getUniformLocation(prog,'V'),ts:gl.getUniformLocation(prog,'ts'),tint:gl.getUniformLocation(prog,'tint')}};
+    let ref,eyeOff=0;try{ref=await session.requestReferenceSpace('local-floor')}catch(e){ref=await session.requestReferenceSpace('local');eyeOff=1.6}
+    xr={session,ref,gl,glc,prog,prog3,tex,arr,sbuf,hbuf,mbuf,dbuf,lbuf,vS:vao(sbuf,[3,2]),vH:vao(hbuf,[3,2]),vM:vao(mbuf,[3,2,1,1]),vD:vao(dbuf,[3,2,1,1]),vL:vao(lbuf,[3,2,1,1]),
+      u:uni(prog,['P','V','ts','tint','t']),u3:uni(prog3,['P','V','T','fogCol','cam','fog','ldir','amb','spot','flash','unlit']),
+      placed:false,scr:null,fp:true,fpInit:false,yaw:0,hAng:0,aim:0,rayM:null,rayL:null,snapArm:true,eyeOff,mc:null,mcount:0};
+    meshDirty=true;
     if(ref.addEventListener)ref.addEventListener('reset',()=>{if(xr)xr.placed=false});   // holding the headset's recenter button moves the screen back in front
     session.addEventListener('end',()=>{xr=null;input.gaze=null;for(const c in padK){padK[c]=0;K[c]=false}if(mode==='play'){mode='pause';save()}});
     session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible'&&mode==='play'){mode='pause';save()}});
     session.requestAnimationFrame(xrFrame)}
   catch(e){console.error(e);xr=null;try{session.end()}catch(_){}xrFail()}}
-// put the screen straight ahead of where the head is facing now (m = head pose matrix)
+
+// ---- geometry helpers. Vertex = position, uv, texture layer, shade. Quad corners: top-left, top-right, bottom-left, bottom-right
+function q3(a,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,L,sh,u0=0,v0=0,u1=1,v1=1){a.push(x0,y0,z0,u0,v0,L,sh,x1,y1,z1,u1,v0,L,sh,x2,y2,z2,u0,v1,L,sh,x1,y1,z1,u1,v0,L,sh,x3,y3,z3,u1,v1,L,sh,x2,y2,z2,u0,v1,L,sh)}
+// one upright face of a box. dir: 0 north, 1 east, 2 south, 3 west
+function face(a,dir,x0,z0,x1,z1,y0,y1,L,uv){const sh=dir%2?.62:.8,[u0,v0,u1,v1]=uv;
+  if(dir===2)q3(a,x0,y1,z1,x1,y1,z1,x0,y0,z1,x1,y0,z1,L,sh,u0,v0,u1,v1);else if(dir===0)q3(a,x1,y1,z0,x0,y1,z0,x1,y0,z0,x0,y0,z0,L,sh,u0,v0,u1,v1);
+  else if(dir===1)q3(a,x1,y1,z1,x1,y1,z0,x1,y0,z1,x1,y0,z0,L,sh,u0,v0,u1,v1);else q3(a,x0,y1,z0,x0,y1,z1,x0,y0,z0,x0,y0,z1,L,sh,u0,v0,u1,v1)}
+const UV=(a,b,c,d)=>[a/16,b/16,c/16,d/16],FULL=[0,0,1,1];
+// furniture as boxes: inset from the tile edge, height in metres, side art, top art
+const BOX3={[O.CRATE]:[.2,.85,'o9',UV(2,4,14,15),'c#8a5a2c',FULL],[O.CRATE_O]:[.2,.85,'o10',UV(2,4,14,15),'c#1a1208',FULL],[O.SHELF]:[.06,2,'o11',UV(1,1,15,15),'c#6b4423',FULL],[O.SHELF_O]:[.06,2,'o12',UV(1,1,15,15),'c#6b4423',FULL],
+  [O.LOCKER]:[.2,1.9,'o13',UV(3,1,13,15),'c#4f6b58',FULL],[O.LOCKER_O]:[.2,1.9,'o14',UV(3,1,13,15),'c#4f6b58',FULL],[O.MEDCAB]:[.2,1.5,'o15',UV(3,3,13,14),'c#ececec',FULL],[O.MEDCAB_O]:[.2,1.5,'o16',UV(3,3,13,14),'c#ececec',FULL],
+  [O.FRIDGE]:[.2,1.8,'o17',UV(3,1,13,15),'c#d6e2ee',FULL],[O.FRIDGE_O]:[.2,1.8,'o18',UV(3,1,13,15),'c#d6e2ee',FULL],[O.BED]:[.1,.5,'c#6b4423',FULL,'o19',UV(2,1,14,15)],[O.TABLE]:[.06,.8,'c#6b4423',FULL,'o20',UV(1,5,15,12)],
+  [O.BARREL]:[.3,1,'o23',UV(4,2,12,14),'c#a83232',FULL],[O.SANDBAG]:[0,1,'o24',UV(0,4,16,15),'c#b8a070',FULL]};
+// the world near the player as a mesh; rebuilt when they walk far enough or something in it changes
+function buildMesh(){const p=S.p,cx=Math.floor(p.x/16),cy=Math.floor(p.y/16),a=[],I=L3.idx,T=TSZ,gl=xr.gl,roof=I['c#4b4b5c'],NB=[[0,-1],[1,0],[0,1],[-1,0]],rf=world.roof;
+  const wallish=o=>o===O.WALL||o===O.WINDOW||o===O.DOOR,ob=(x,y)=>x<0||y<0||x>=MAP||y>=MAP?0:world.o[y*MAP+x];
+  for(let ty=Math.max(0,cy-RB);ty<=Math.min(MAP-1,cy+RB);ty++)for(let tx=Math.max(0,cx-RB);tx<=Math.min(MAP-1,cx+RB);tx++){
+    const i=ty*MAP+tx,g=world.g[i],o=world.o[i],x0=tx*T,z0=ty*T,x1=x0+T,z1=z0+T,gy=g===G.WATER?-.12:0;
+    q3(a,x0,gy,z0,x1,gy,z0,x0,gy,z1,x1,gy,z1,I['g'+g],1);if(rf[i])q3(a,x0,2.8,z0,x1,2.8,z0,x0,2.8,z1,x1,2.8,z1,I.g8,.5);if(!o||o===O.CAR_R)continue;
+    if(wallish(o)){for(let d=0;d<4;d++){if(wallish(ob(tx+NB[d][0],ty+NB[d][1])))continue;
+        if(o===O.WALL)face(a,d,x0,z0,x1,z1,0,2.8,I.brick,[0,0,1,2]);
+        else if(o===O.WINDOW){face(a,d,x0,z0,x1,z1,0,1.2,I.brick,[0,0,1,.86]);face(a,d,x0,z0,x1,z1,1.2,2.8,I.win,FULL)}
+        else{face(a,d,x0,z0,x1,z1,0,2.2,I.o3,FULL);face(a,d,x0,z0,x1,z1,2.2,2.8,I.brick,[0,0,1,.43])}}
+      q3(a,x0,2.8,z0,x1,2.8,z0,x0,2.8,z1,x1,2.8,z1,roof,1)}
+    else if(o===O.DOOR_OPEN||o===O.DOOR_BROKEN){const ew=wallish(ob(tx-1,ty))||wallish(ob(tx+1,ty));
+      for(let d=0;d<4;d++)if(ew?d%2===0:d%2===1)face(a,d,x0,z0,x1,z1,2.2,2.8,I.brick,[0,0,1,.43]);
+      q3(a,x0,2.2,z0,x1,2.2,z0,x0,2.2,z1,x1,2.2,z1,roof,.6);q3(a,x0,2.8,z0,x1,2.8,z0,x0,2.8,z1,x1,2.8,z1,roof,1);
+      if(o===O.DOOR_BROKEN)q3(a,x0,.012,z0,x1,.012,z0,x0,.012,z1,x1,.012,z1,I.o5,1);
+      else if(ew)face(a,3,x0+.06,z0,x0+.06,z1,0,2.2,I.o3,FULL);else face(a,0,x0,z0+.06,x1,z0+.06,0,2.2,I.o3,FULL)}
+    else if(o===O.TREE||o===O.BUSH||o===O.ROCK){const w=o===O.TREE?1.4:.75,h=o===O.TREE?4:o===O.BUSH?1.1:.9,L=I['o'+o],v0=o===O.TREE?0:.25,mx=x0+T/2,mz=z0+T/2;
+      q3(a,mx-w,h,mz-w,mx+w,h,mz+w,mx-w,0,mz-w,mx+w,0,mz+w,L,.95,0,v0,1,1);q3(a,mx-w,h,mz+w,mx+w,h,mz-w,mx-w,0,mz+w,mx+w,0,mz-w,L,.8,0,v0,1,1)}
+    else if(o===O.FENCE)face(a,2,x0,0,x1,z0+T/2,0,1.1,I.o25,UV(0,4,16,14));
+    else if(o===O.CAR_L){const X0=x0+.1,X1=x0+2*T-.1,Z0=z0+.2,Z1=z1-.15,xm=x0+T,L=I['c#8a3a3a'];for(let d=0;d<4;d++)face(a,d,X0,Z0,X1,Z1,0,1.2,L,FULL);
+      q3(a,X0,1.2,Z0,xm,1.2,Z0,X0,1.2,Z1,xm,1.2,Z1,I.o21,1,2/16,3/16,1,14/16);q3(a,xm,1.2,Z0,X1,1.2,Z0,xm,1.2,Z1,X1,1.2,Z1,I.o22,1,0,3/16,14/16,14/16)}
+    else if(BOX3[o]){const[ins,h,sl,suv,tl,tuv]=BOX3[o],X0=x0+ins,X1=x1-ins,Z0=z0+ins,Z1=z1-ins;for(let d=0;d<4;d++)face(a,d,X0,Z0,X1,Z1,0,h,I[sl],suv);q3(a,X0,h,Z0,X1,h,Z0,X0,h,Z1,X1,h,Z1,I[tl],1,tuv[0],tuv[1],tuv[2],tuv[3])}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,xr.mbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);xr.mcount=a.length/7;xr.mc={x:cx,y:cy};meshDirty=false}
+// everything that moves: zombies and pickups as sprites that turn to face you, plus blood, bodies, bullets
+function buildDynamic(a,rx,rz){const I=L3.idx,p=S.p,ZD=[[0,1],[0,-1],[1,0],[-1,0]];
+  const bb=(x,z,y0,w,h,L,sh,uv)=>{const hx=rx*w/2,hz=rz*w/2;q3(a,x-hx,y0+h,z-hz,x+hx,y0+h,z+hz,x-hx,y0,z-hz,x+hx,y0,z+hz,L,sh,uv[0],uv[1],uv[2],uv[3])};
+  for(const d of S.decals)q3(a,d.x*PX,.012,d.y*PX,(d.x+10)*PX,.012,d.y*PX,d.x*PX,.012,(d.y+8)*PX,(d.x+10)*PX,.012,(d.y+8)*PX,I['b'+d.k],1,3/16,4/16,13/16,12/16);
+  for(const c of S.corpses){const w=.95*c.sc,h=.8*c.sc,x=c.x*PX,z=c.y*PX;q3(a,x-w,.02,z-h,x+w,.02,z-h,x-w,.02,z+h,x+w,.02,z+h,I['k'+c.set],1,1/16,2/16,15/16,14/16)}
+  for(const k of S.picks){const n=PICK[k.kind]?k.kind:(k.kind in WIDX?'gun':'gear');bb(k.x*PX,k.y*PX,.25+Math.sin(k.t*4)*.05,.45,.45,I['p'+n],1,UV(4,4,12,12))}
+  for(const z of S.zs){const dx=z.x-p.x,dy=z.y-p.y,l=Math.hypot(dx,dy)||1;if(l>RB*16)continue;const f=ZD[z.dir],toCam=-(f[0]*dx+f[1]*dy)/l;
+    const d=toCam>.7?0:toCam<-.7?1:(f[0]*rx+f[1]*rz>0?2:3),h=1.8*z.sc;bb(z.x*PX,z.y*PX,0,h*12/14,h,I['z'+z.set+d+(z.moving?1+Math.floor(z.anim)%2:0)],z.flash>0?2:1,UV(2,1,14,15))}
+  for(const b of S.bullets)for(let k=0;k<3;k++)bb((b.x-b.dx*k*5)*PX,(b.y-b.dy*k*5)*PX,1.2,.07,.07,I['c#fff8c0'],3,FULL);
+  for(const q of S.parts)bb(q.x*PX,q.y*PX,q.stay&&q.t<.25?.02:.7+q.t,.06,.06,I['c'+q.col]??I['c#a01818'],q.col==='#f0e080'?3:1,FULL);
+  const w=WEAPONS[p.cur],z=p.lock&&S.zs.includes(p.lock)?p.lock:null;
+  if(z)bb(z.x*PX,z.y*PX,1.05*z.sc,.09,.09,I['c#e02020'],3,FULL);else if(!w.melee)bb((p.x+Math.cos(p.ang)*80)*PX,(p.y+Math.sin(p.ang)*80)*PX,1.15,.09,.09,I['c#e02020'],3,FULL)}
+// your hands and weapon, drawn where the controllers are
+function boxM(a,m,x0,y0,z0,x1,y1,z1,L){const P=(x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
+  const c=[P(x0,y0,z0),P(x1,y0,z0),P(x0,y1,z0),P(x1,y1,z0),P(x0,y0,z1),P(x1,y0,z1),P(x0,y1,z1),P(x1,y1,z1)],f=(i,j,k,l,sh)=>q3(a,...c[i],...c[j],...c[k],...c[l],L,sh);
+  f(2,3,0,1,.7);f(6,7,4,5,.7);f(2,6,0,4,.85);f(3,7,1,5,.85);f(2,3,6,7,1);f(0,1,4,5,.5)}
+function buildHands(a){const I=L3.idx,p=S.p,w=WEAPONS[p.cur],skin=I['c#f0b88a'],steel=I['c#16161e'],wood=I['c#6b4423'],blade=I['c#dcdce4'];
+  if(xr.rayL)boxM(a,xr.rayL,-.035,-.04,-.02,.035,.03,.1,skin);const m=xr.rayM;if(!m)return;
+  if(w.melee){const k=p.swing>0?-.12:0;if(p.melee===0)boxM(a,m,-.04,-.04,-.04+k,.04,.04,.08+k,skin);
+    else{boxM(a,m,-.035,-.04,0,.035,.03,.1,skin);if(p.melee===1){boxM(a,m,-.012,-.015,-.06+k,.012,.015,0+k,wood);boxM(a,m,-.004,-.02,-.26+k,.004,.02,-.06+k,blade)}
+      else{boxM(a,m,-.015,-.015,-.5+k,.015,.015,.05+k,wood);boxM(a,m,-.012,-.1,-.5+k,.012,.06,-.38+k,blade)}}return}
+  const len=.1+w.len*.035;boxM(a,m,-.035,-.07,.02,.035,0,.12,skin);boxM(a,m,-.018,-.02,-len,.018,.03,.03,steel);boxM(a,m,-.016,-.11,-.01,.016,-.02,.04,w.stock?wood:steel);
+  if(w.stock)boxM(a,m,-.018,-.05,.03,.018,.02,.22,wood);if(p.supp&&w.supp)boxM(a,m,-.022,-.012,-len-.12,.022,.032,-len,steel);
+  if(p.flash>0)boxM(a,m,-.05,-.04,-len-.14,.05,.06,-len-.02,I['c#fff8c0'])}
+
+// put the menu screen straight ahead of where the head is facing now (m = head pose matrix)
 function placeScreen(m){const gl=xr.gl;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz);if(l<.01){fx=0;fz=-1}else{fx/=l;fz/=l}
   const rx=-fz,rz=fx,cx=m[12]+fx*XR_D,cy=m[13]-.08,cz=m[14]+fz*XR_D,v=[];xr.scr={cx,cy,cz,fx,fz,rx,rz};
   const quad=(hw,hh,push)=>{for(const[a,b,u,w]of[[-1,1,0,0],[1,1,1,0],[-1,-1,0,1],[1,-1,1,1]])v.push(cx+rx*a*hw+fx*push,cy+b*hh,cz+rz*a*hw+fz*push,u,w)};
-  quad(XR_W/2+.05,XR_H/2+.05,.01);quad(XR_W/2,XR_H/2,0);gl.bindBuffer(gl.ARRAY_BUFFER,xr.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);xr.placed=true}
+  quad(XR_W/2+.05,XR_H/2+.05,.01);quad(XR_W/2,XR_H/2,0);gl.bindBuffer(gl.ARRAY_BUFFER,xr.sbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);xr.placed=true}
 // where the head's forward ray meets the screen, in game pixels
 function updateGaze(m){const s=xr.scr,dx=-m[8],dy=-m[9],dz=-m[10],den=dx*s.fx+dz*s.fz;if(den<.05)return;
   const t=((s.cx-m[12])*s.fx+(s.cz-m[14])*s.fz)/den,hx=m[12]+dx*t-s.cx,hy=m[13]+dy*t-s.cy,hz=m[14]+dz*t-s.cz;
   const u=(hx*s.rx+hz*s.rz)/(XR_W/2)*GAZE_GAIN,v=hy/(XR_H/2)*GAZE_GAIN;input.gaze={x:clamp((u*.5+.5)*W,2,W-3),y:clamp((.5-v*.5)*H,2,H-3)}}
-function xrFrame(ts,frame){if(!xr)return;const{session,gl}=xr;session.requestAnimationFrame(xrFrame);
-  const pose=frame.getViewerPose(xr.ref);if(pose){const m=pose.transform.matrix;if(!xr.placed)placeScreen(m);updateGaze(m)}
-  tick(ts);if(!xr)return;
-  const layer=session.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
-  if(xr.ar)gl.clearColor(0,0,0,0);else gl.clearColor(.015,.02,.035,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!pose||!xr.placed)return;
-  gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(xr.prog);gl.bindBuffer(gl.ARRAY_BUFFER,xr.buf);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,xr.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.uniform2f(xr.u.ts,W,H);
+// first person: which way the head faces and where the right hand points, as angles in the game world
+function fpInput(m,frame){input.gaze=null;const hx=-m[8],hz=-m[10];
+  if(Math.hypot(hx,hz)>.05){const al=Math.atan2(hz,hx);if(!xr.fpInit){xr.yaw=al-S.p.face;xr.fpInit=true}xr.hAng=al-xr.yaw}
+  if(!xr.fpInit)return;xr.aim=xr.hAng;xr.rayM=xr.rayL=null;
+  for(const src of xr.session.inputSources){if(!src.targetRaySpace||!src.gamepad)continue;const ps=frame.getPose(src.targetRaySpace,xr.ref);if(!ps)continue;const c=ps.transform.matrix;
+    if(src.handedness==='right'){xr.rayM=c;const dx=-c[8],dz=-c[10];if(Math.hypot(dx,dz)>.2)xr.aim=Math.atan2(dz,dx)-xr.yaw}else if(src.handedness==='left')xr.rayL=c}}
+function drawScreen(pose,layer){const gl=xr.gl;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(xr.prog);gl.bindVertexArray(xr.vS);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,xr.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.uniform1i(xr.u.t,0);gl.uniform2f(xr.u.ts,W,H);
   for(const view of pose.views){const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.uniformMatrix4fv(xr.u.P,false,view.projectionMatrix);gl.uniformMatrix4fv(xr.u.V,false,view.transform.inverse.matrix);
     gl.uniform4f(xr.u.tint,.03,.05,.04,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.uniform4f(xr.u.tint,0,0,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,4,4)}}
+function drawFp(pose,layer,sky){const gl=xr.gl,p=S.p,u=xr.u3,hm=pose.transform.matrix,ox=p.x*PX,oz=p.y*PX,oy=xr.eyeOff-(p.crouch?.45:0);
+  const tx=Math.floor(p.x/16),ty=Math.floor(p.y/16);if(meshDirty||!xr.mc||Math.abs(tx-xr.mc.x)>4||Math.abs(ty-xr.mc.y)>4)buildMesh();
+  const c=Math.cos(xr.yaw),s=Math.sin(xr.yaw),camx=ox+hm[12]*c+hm[14]*s,camz=oz-hm[12]*s+hm[14]*c,dyn=[],loc=[];
+  buildDynamic(dyn,-Math.sin(xr.hAng),Math.cos(xr.hAng));buildHands(loc);
+  gl.bindBuffer(gl.ARRAY_BUFFER,xr.dbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dyn),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,xr.lbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(loc),gl.DYNAMIC_DRAW);
+  const dk=darkness(),W2L=m4mul(m4ry(-xr.yaw),m4tr(-ox,-oy,-oz));
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(xr.prog3);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,xr.arr);gl.uniform1i(u.T,1);
+  gl.uniform3f(u.fogCol,sky[0],sky[1],sky[2]);gl.uniform3f(u.cam,camx,hm[13]+oy,camz);gl.uniform2f(u.fog,16-13.5*dk/.88,36-20*dk/.88);gl.uniform2f(u.ldir,Math.cos(p.ang),Math.sin(p.ang));
+  gl.uniform1f(u.amb,1-dk);gl.uniform1f(u.spot,p.light&&p.lightOn?1:0);gl.uniform1f(u.flash,p.flash>0?.6:0);
+  for(const view of pose.views){const vp=layer.getViewport(view),Vl=view.transform.inverse.matrix;gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.uniformMatrix4fv(u.P,false,view.projectionMatrix);
+    gl.uniform1f(u.unlit,0);gl.uniform1f(u.amb,1-dk);gl.uniformMatrix4fv(u.V,false,m4mul(Vl,W2L));gl.bindVertexArray(xr.vM);gl.drawArrays(gl.TRIANGLES,0,xr.mcount);gl.bindVertexArray(xr.vD);gl.drawArrays(gl.TRIANGLES,0,dyn.length/7);
+    gl.uniform1f(u.unlit,1);gl.uniform1f(u.amb,Math.max(.4,1-dk));gl.uniformMatrix4fv(u.V,false,Vl);gl.bindVertexArray(xr.vL);gl.drawArrays(gl.TRIANGLES,0,loc.length/7)}
+  // the HUD rides along with your head, a little in front of your face
+  const hv=[];for(const[v0,v1,dy]of[[0,60/H,.22],[60/H,165/H,0],[165/H,1,-.24]])for(const[a,vv]of[[-1,v0],[1,v0],[-1,v1],[-1,v1],[1,v0],[1,v1]]){const x=a*.75,y=.42-.84*vv+dy,z=-1.4;hv.push(hm[0]*x+hm[4]*y+hm[8]*z+hm[12],hm[1]*x+hm[5]*y+hm[9]*z+hm[13],hm[2]*x+hm[6]*y+hm[10]*z+hm[14],a*.5+.5,vv)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,xr.hbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(hv),gl.DYNAMIC_DRAW);
+  gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(xr.prog);gl.bindVertexArray(xr.vH);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,xr.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.uniform1i(xr.u.t,0);gl.uniform2f(xr.u.ts,W,H);gl.uniform4f(xr.u.tint,0,0,0,0);
+  for(const view of pose.views){const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.uniformMatrix4fv(xr.u.P,false,view.projectionMatrix);gl.uniformMatrix4fv(xr.u.V,false,view.transform.inverse.matrix);gl.drawArrays(gl.TRIANGLES,0,18)}
+  gl.disable(gl.BLEND)}
+function xrFrame(ts,frame){if(!xr)return;const{session,gl}=xr;session.requestAnimationFrame(xrFrame);
+  const pose=frame.getViewerPose(xr.ref),fpPlay=xr.fp&&mode==='play'&&S;
+  if(pose){const m=pose.transform.matrix;if(fpPlay)fpInput(m,frame);else{if(!xr.placed)placeScreen(m);updateGaze(m)}}
+  const was=mode,wasFp=xr.fp;tick(ts);if(!xr)return;if((was==='play'&&mode!=='play')||wasFp!==xr.fp)xr.placed=false;
+  const fp=xr.fp&&mode==='play'&&xr.fpInit&&fpPlay,dk=fp?darkness()/.88:1,sky=[.6-.585*dk,.66-.64*dk,.64-.605*dk];
+  const layer=session.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(!pose)return;if(fp)drawFp(pose,layer,sky);else if(xr.placed&&!(xr.fp&&mode==='play'))drawScreen(pose,layer);gl.bindVertexArray(null)}
 vrBtn.addEventListener('click',()=>{enterXR();vrBtn.blur()});
-if(navigator.xr&&navigator.xr.isSessionSupported)(async()=>{for(const m of['immersive-ar','immersive-vr']){try{if(await navigator.xr.isSessionSupported(m)){xrMode=m;break}}catch(e){}}})();
+if(navigator.xr&&navigator.xr.isSessionSupported)(async()=>{for(const m of['immersive-vr','immersive-ar']){try{if(await navigator.xr.isSessionSupported(m)){xrMode=m;break}}catch(e){}}})();
 
 let last=0;
 function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;pollPads();
