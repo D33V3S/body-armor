@@ -480,7 +480,9 @@ function useItem(kind){const p=S.p;if(p.items[kind]<=0){float('NO '+ITEM_NAME[ki
   else if(kind==='food'){if(p.hunger>95)return;p.items.food--;p.hunger=Math.min(100,p.hunger+42);sfx.eat();float('ATE',p.x,p.y-16,'#a8e6a0')}
   else{if(p.thirst>95)return;p.items.water--;p.thirst=Math.min(100,p.thirst+48);sfx.eat();float('DRANK',p.x,p.y-16,'#a8e6a0')}}
 function updPlayer(dt){const p=S.p;
-  let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+input.mx,iy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0)+input.my;
+  let kx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),ky=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
+  if(xr&&xr.fp&&xr.fpInit&&(kx||ky)){const c=Math.cos(xr.hAng),s=Math.sin(xr.hAng),ax=kx,ay=ky;kx=-c*ay-s*ax;ky=-s*ay+c*ax}   // first person: W walks where you are looking
+  let ix=kx+input.mx,iy=ky+input.my;
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}p.moving=il>.05;
   if(KJ.KeyC)p.crouch=!p.crouch;
   p.aiming=!p.moving&&!WEAPONS[p.cur].melee;
