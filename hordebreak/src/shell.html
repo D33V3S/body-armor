@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hordebreak</title>
+<meta name="claude:search" content="Hordebreak is a fast pixel-art horde survival game played in the browser with a keyboard or gamepad. You move and dash while your weapons fire on their own, collect scrap to level up and choose upgrades, build combos, open crates and break through waves and bosses. The game adapts its pressure and rewards to how you play, and coins buy permanent upgrades between runs.">
+<style>
+:root{
+  /* one pixel-art canvas, integer-scaled and centred on a dark field */
+  --field:#06070b; --frame:#2a3448; --accent:#e070ff;
+  --font-body:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{margin:0;height:100%;background:var(--field);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:var(--font-body);color:#c8d0dc}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;outline:1px solid var(--frame);touch-action:none}
+canvas:focus-visible{outline:1px solid var(--accent)}
+noscript{padding:16px}
+</style>
+</head>
+<body>
+<canvas id="game" width="480" height="270" tabindex="0" aria-label="Hordebreak game screen"></canvas>
+<noscript>Hordebreak needs JavaScript to run.</noscript>
+<script>
+/*SIM*/
+/*UI*/
+</script>
+</body>
+</html>
