@@ -18,7 +18,7 @@ const POL={
   novice(R,v,m){m.t-=m.dt;if(m.t<=0){m.t=.6+m.r()*1.4;const a=m.r()*6.283;m.still=m.r()<.3;m.x=Math.cos(a);m.y=Math.sin(a)}
     const sc=v.close<26?1.2:0;return{mx:(m.still?0:m.x)+v.ax*sc+v.gx*.5,my:(m.still?0:m.y)+v.ay*sc+v.gy*.5,dash:v.close<8&&m.r()<.05,brk:R.brk>=1&&m.r()<.01}}};
 function play(style,seed,meta,opt={}){const R=HB.newRun({seed,meta}),m={r:HB.rng32(seed*7+3),t:0,dt:1/60,x:0,y:0},dt=1/60,pol=POL[style];
-  const s={style,seed,maxEn:0,low:0,lvlAt:{},cap:0,intMax:0,steps:0,rew:[],lastHi:0};let v=null;const BIG={levelup:1,chest:1,treat:1,combo:1,break:1,bossdie:1,jackpot:1,clutch:1};
+  const s={style,seed,maxEn:0,low:0,lvlAt:{},cap:0,intMax:0,steps:0,rew:[],lastHi:0};let v=null;const BIG={auto:1,levelup:1,chest:1,treat:1,combo:1,break:1,bossdie:1,jackpot:1,clutch:1};
   const drain=()=>{for(const e of R.ev)if(BIG[e[0]])s.rew.push([R.t,e[0]]);R.ev.length=0};
   while(R.state!=='dead'&&R.state!=='win'&&R.t<(opt.maxT||700)){s.steps++;
     if(R.state==='levelup'){const o=R.offer;let i=0;if(style!=='novice'){let b=-1;o.forEach((u,k)=>{const sc=(u.kind==='w'?(u.lvl===1?3:2):1)+m.r();if(sc>b){b=sc;i=k}})}else i=(m.r()*3)|0;HB.step(R,dt,{pick:i});drain();continue}

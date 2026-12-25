@@ -76,7 +76,7 @@ function newRun(o={}){const meta=o.meta||{},sh=meta.shop||{},seed=(o.seed|0)||1;
     dir:{int:clamp(meta.skill?.7+.3*(meta.skill-1):TUNE.startInt,.7,1.4),budget:0,adaptT:2,treatT:22,lastCyc:0,lastArm:null,intSum:0,intN:0,bossI:0,eliteT:0},
     prof:Object.assign({brawl:.3,mobile:.5,greed:.5,dash:.2,still:.2},meta.prof||{}),profT:0,pickAge:2,samp:[],sK:0,sP:0,sM:0,treat:null,
     model:{n:Object.assign({},meta.model&&meta.model.n),s:Object.assign({},meta.model&&meta.model.s)},treatLog:[]};
-  R.xpNext=xpFor(1);addWeapon(R,o.start||'pistol');recalc(R);R.p.hp=R.st.maxHp;
+  R.lastChoice=-99;R.nChoice=0;R.xpNext=xpFor(1);addWeapon(R,o.start||'pistol');recalc(R);R.p.hp=R.st.maxHp;
   for(let i=0;i<9;i++){const a=R.rng()*TAU,d=95+i*16;spawn(R,'grunt',Math.cos(a)*d,Math.sin(a)*d*.72)}
   for(let i=0;i<(sh.boost||0);i++)R.pend++;if(R.pend){R.lvl+=R.pend;R.xpNext=xpFor(R.lvl);R.state='levelup';R.offer=makeOffer(R)}
   return R}
@@ -189,7 +189,8 @@ function weapons(R,dt){const p=R.p,rate=R.st.rate*(R.brkT>0?1.8:1);
 const hpMul=t=>{const m=t/60;return 1+m*TUNE.hpLin+m*m*TUNE.hpQuad};
 function spawn(R,id,x,y,o){const T=ET[id],th=1+.3*(R.threat-1),m=hpMul(R.t)*(.6+.4*R.dir.int)*th,e={T,x,y,hp:T.hp*m,mhp:T.hp*m,spd:T.spd*(.9+R.rng()*.2)*(1+Math.min(.3,R.t/1800)),r:T.r,dmg:T.dmg*(1+R.t/200)*(1+.15*(R.threat-1)),kx:0,ky:0,flash:0,slowT:0,burnT:0,burnD:0,burnA:0,sawT:0,cd:1+R.rng()*2,fuse:0,elite:false,dead:false,id:R.eid++,an:R.rng()*9,st:0,tm:0};
   if(o)Object.assign(e,o);if(e.elite){e.hp=e.mhp=T.hp*m*7+60;e.r=T.r+3;e.dmg*=1.4}R.en.push(e);return e}
-function ringPos(R,rad,a){const p=R.p;a=a==null?R.rng()*TAU:a;return[p.x+Math.cos(a)*rad,p.y+Math.sin(a)*rad*.72]}
+// R.port: the view is taller than wide (a phone held upright), so the spawn ring is turned to match
+function ringPos(R,rad,a){const p=R.p;a=a==null?R.rng()*TAU:a;return[p.x+Math.cos(a)*rad*(R.port?.72:1),p.y+Math.sin(a)*rad*(R.port?1:.72)]}
 function pickType(R){const t=R.t,r=R.rng(),tb=[['grunt',1]];if(t>25)tb.push(['runner',.5+t/400]);if(t>50)tb.push(['swarm',.3]);if(t>80)tb.push(['brute',.12+t/2500]);if(t>110)tb.push(['bomber',.2]);if(t>140)tb.push(['spitter',.2+t/3000]);
   let tot=0;for(const x of tb)tot+=x[1];let v=r*tot;for(const x of tb){v-=x[1];if(v<=0)return x[0]}return'grunt'}
 function chooseArm(R){const M=R.model;let N=0;for(const a of ARMS)N+=M.n[a]||0;let best=null,bs=-1;
@@ -282,7 +283,12 @@ function step(R,dt,inp){inp=inp||{};
   for(let i=R.booms.length-1;i>=0;i--){const b=R.booms[i];b.t-=dt;if(b.t<=0){R.booms.splice(i,1);explode(R,b.x,b.y,b.r,b.dmg,b.hp,!b.own)}}
   weapons(R,dt);bullets(R,dt);enemies(R,dt);dropsUpd(R,dt);director(R,dt);profile(R,dt);
   if(R.winT>0){R.winT-=dt;if(R.winT<=0&&R.state==='play'){R.state='win';ev(R,'win')}}
-  if(R.pend>0&&R.state==='play'){R.state='levelup';R.offer=makeOffer(R);ev(R,'levelup',R.lvl)}}
+  // Choice screens are spaced out so they do not keep stopping the fight. Between them a level upgrades something
+  // you already carry, on its own and leaning toward your habits. New items and final forms are always your choice.
+  if(R.pend>0&&R.state==='play'){const gap=R.nChoice<3?0:clamp(8+R.t*.03,8,15);
+    if(R.t-R.lastChoice>=gap){if(pool(R).length){R.lastChoice=R.t;R.nChoice++;R.state='levelup';R.offer=makeOffer(R);ev(R,'levelup',R.lvl)}
+      else{R.pend--;R.coins+=2;R.p.hp=Math.min(R.st.maxHp,R.p.hp+8);ev(R,'auto','coin','coin',0)}}
+    else{const o=draw(R,pool(R,true).filter(o=>!(o.kind==='w'&&o.lvl===6)),1)[0];if(o){applyUp(R,o);R.pend--;ev(R,'auto',o.kind,o.id,o.lvl)}}}}
 
 // ---------------------------------------------------------------- after a run
 const STYLES=[['brawl','BRAWLER','YOU WADE IN AND LET THEM COME TO YOU'],['mobile','RUNNER','YOU NEVER STOP MOVING'],['greed','SCAVENGER','NOTHING ON THE GROUND STAYS THERE'],['dash','DANCER','YOU LIVE IN THE GAPS BETWEEN THEM'],['still','ANCHOR','YOU PICK A SPOT AND HOLD IT']];
